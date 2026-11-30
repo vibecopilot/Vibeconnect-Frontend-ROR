@@ -9,12 +9,14 @@ import {
 } from "../../../api";
 import { useNavigate } from "react-router-dom";
 import { getItemInLocalStorage } from "../../../utils/localStorage";
+import { useSelector } from "react-redux";
 
 const getSites = () => Promise.resolve({ data: [] });
 
 const AddUser = () => {
   const navigate = useNavigate();
   const siteId = getItemInLocalStorage("SITEID");
+  const themeColor = useSelector((state) => state.theme.color);
 
   const [sites, setSites] = useState([]);
   const [buildings, setBuildings] = useState([]);
@@ -59,6 +61,51 @@ const AddUser = () => {
     tenant_end_date: "",
     tenant_attachment: null
   });
+
+
+
+  const RadioField = ({ label, name, value, onChange, options, required = false }) => {
+    return (
+      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition">
+        <label className="block text-sm font-semibold text-gray-700 mb-3">
+          {label} {required && <span className="text-red-500">*</span>}
+        </label>
+
+        <div className="flex flex-wrap gap-2">
+          {options.map((option) => {
+            const selected = String(value) === String(option.value);
+
+            return (
+              <label
+                key={option.value}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border cursor-pointer transition-all duration-200
+                ${selected
+                    ? "bg-indigo-50 border-indigo-500 text-indigo-700 shadow-sm"
+                    : "bg-gray-50 border-gray-200 text-gray-600 hover:border-indigo-300 hover:bg-indigo-50"
+                  }`}
+              >
+                <input
+                  type="radio"
+                  name={name}
+                  value={option.value}
+                  checked={selected}
+                  onChange={onChange}
+                  className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                  required={required}
+                />
+
+                <span className="text-sm font-medium">
+                  {option.label}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+
 
   useEffect(() => {
     const loadDropdowns = async () => {
@@ -284,10 +331,7 @@ const AddUser = () => {
           {/* ✅ ONLY "Add User Details" background changed to your radial-gradient */}
           <div
             className="text-white text-xl font-bold py-4 text-center rounded-t-xl"
-            style={{
-              background:
-                "radial-gradient(897px at 9% 80.3%, rgb(55, 60, 245) 0%, rgba(234, 161, 15, 0.9) 100.2%)",
-            }}
+            style={{ background: themeColor }}
           >
             Add User Details
           </div>
@@ -422,278 +466,205 @@ const AddUser = () => {
                   />
                 </div>
 
-                
-              </div>
-            </div>
+                <div>
+                  <label className="text-sm font-medium block mb-1">
+                    Tower *
+                  </label>
+                  <select
+                    className="w-full border border-gray-300 rounded-md px-3 py-2"
+                    value={selectedTower}
+                    onChange={async (e) => {
+                      const id = e.target.value;
+                      setSelectedTower(id);
+                      setSelectedFloorId("");
+                      setFloors([]);
+                      setSelectedUnit("");
+                      setUnits([]);
+                      setSelectedUnitName("");
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 border-t pt-4">
-              <div>
-                <label className="text-sm font-medium block mb-1">
-                  Tower *
-                </label>
-                <select
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                  value={selectedTower}
-                  onChange={async (e) => {
-                    const id = e.target.value;
-                    setSelectedTower(id);
-                    setSelectedFloorId("");
-                    setFloors([]);
-                    setSelectedUnit("");
-                    setUnits([]);
-                    setSelectedUnitName("");
-
-                    if (id) {
-                      try {
-                        const res = await getFloors(id);
-                        setFloors(res.data || []);
-                      } catch (error) {
-                        toast.error("Failed to fetch floors");
+                      if (id) {
+                        try {
+                          const res = await getFloors(id);
+                          setFloors(res.data || []);
+                        } catch (error) {
+                          toast.error("Failed to fetch floors");
+                        }
                       }
-                    }
-                  }}
-                  required
-                >
-                  <option value="">Select Building</option>
-                  {buildings.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium block mb-1">
-                  Floor *
-                </label>
-                <select
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                  value={selectedFloorId}
-                  onChange={async (e) => {
-                    const id = e.target.value;
-                    setSelectedFloorId(id);
-                    setSelectedUnit("");
-                    setUnits([]);
-                    setSelectedUnitName("");
-
-                    if (id) {
-                      try {
-                        const res = await getUnits(id);
-                        setUnits(res.data || []);
-                      } catch (error) {
-                        toast.error("Failed to fetch units");
-                      }
-                    }
-                  }}
-                  required
-                  disabled={!selectedTower}
-                >
-                  <option value="">Select Floor</option>
-                  {floors.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium block mb-1">
-                  Unit  *
-                </label>
-
-                <select
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                  value={selectedUnit || ""}
-                  onChange={handleUnitChange}
-                  required
-                  disabled={!selectedFloorId || units.length === 0}
-                >
-                  <option value="">Select Unit</option>
-
-                  {Array.isArray(units) && units.length > 0 ? (
-                    units.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
+                    }}
+                    required
+                  >
+                    <option value="">Select Building</option>
+                    {buildings.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
                       </option>
-                    ))
-                  ) : (
-                    <option disabled>No Units Available</option>
-                  )}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium block mb-1">
-                  Ownership Type *
-                </label>
-                <select
-                  name="occupancy_type"
-                  value={formData.occupancy_type}
-                  onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                  required
-                >
-
-
-                  <option value="" disabled>
-                    Select Ownership Type
-                  </option>
-                  <option value="owner">Owner</option>
-                  <option value="tenant">Tenant</option>
-                </select>
-              </div>
-
-              {/* {formData.occupancy_type === "tenant" && (
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 lg:col-start-4 col-span-3">
-
-                  <div>
-                    <label className="text-sm font-medium block mb-1">
-                      Tenant Start Date *
-                    </label>
-                    <input
-                      type="date"
-                      name="tenant_start_date"
-                      value={formData.tenant_start_date}
-                      onChange={handleChange}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-sm font-medium block mb-1">
-                      Tenant End Date *
-                    </label>
-                    <input
-                      type="date"
-                      name="tenant_end_date"
-                      value={formData.tenant_end_date}
-                      onChange={handleChange}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-sm font-medium block mb-1">
-                      Tenant Agreement Attachment
-                    </label>
-                    <input
-                      type="file"
-                      name="tenant_attachment"
-                      onChange={handleChange}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2"
-                      accept=".pdf,.jpg,.png"
-                    />
-                  </div>
-
+                    ))}
+                  </select>
                 </div>
-`
-              )} */}
-
-              <div>
-                <label className="text-sm font-medium block mb-1">
-                  Status
-                </label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  <option value="" disabled>
-                    Select Status
-                  </option>
-                  <option value="pending">Pending</option>
-                  <option value="complete">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium block mb-1">
-                  Occupied
-                </label>
-                <select
-                  name="is_occupied"
-                  value={formData.is_occupied}
-                  onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  <option value="">Select</option>
-                  <option value="Yes">Yes</option>
-                  <option value="No">No</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium block mb-1">
-                  Membership Type
-                </label>
-                <select
-                  name="membershipType"
-                  value={formData.membershipType}
-                  onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  <option value="">Select</option>
-                  <option value="Primary">Primary</option>
-                  <option value="Secondary">Secondary</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium block mb-1">
-                  User Type
-                </label>
-                <select
-                  name="userType"
-                  value={formData.userType}
-                  onChange={handleChange}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2"
-                >
-                  <option value="">Select</option>
-                  <option value="pms_admin">Admin</option>
-                  <option value="pms_technician">Technician</option>
-                  <option value="security_guard">Security Guard</option>
-                  <option value="valet_manager">Valet Manager</option>
-                  <option value="user">User</option>
-                </select>
-              </div>
 
                 <div>
                   <label className="text-sm font-medium block mb-1">
-                    Lives Here
+                    Floor *
                   </label>
                   <select
-                    name="lives_here"
-                    value={formData.lives_here || ""}
-                    onChange={handleChange}
                     className="w-full border border-gray-300 rounded-md px-3 py-2"
+                    value={selectedFloorId}
+                    onChange={async (e) => {
+                      const id = e.target.value;
+                      setSelectedFloorId(id);
+                      setSelectedUnit("");
+                      setUnits([]);
+                      setSelectedUnitName("");
+
+                      if (id) {
+                        try {
+                          const res = await getUnits(id);
+                          setUnits(res.data || []);
+                        } catch (error) {
+                          toast.error("Failed to fetch units");
+                        }
+                      }
+                    }}
+                    required
+                    disabled={!selectedTower}
                   >
-                    <option value="">Select</option>
-                    <option value="true">Yes</option>
-                    <option value="false">No</option>
+                    <option value="">Select Floor</option>
+                    {floors.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
+
+                <div>
+                  <label className="text-sm font-medium block mb-1">
+                    Unit  *
+                  </label>
+
+                  <select
+                    className="w-full border border-gray-300 rounded-md px-3 py-2"
+                    value={selectedUnit || ""}
+                    onChange={handleUnitChange}
+                    required
+                    disabled={!selectedFloorId || units.length === 0}
+                  >
+                    <option value="">Select Unit</option>
+
+                    {Array.isArray(units) && units.length > 0 ? (
+                      units.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name}
+                        </option>
+                      ))
+                    ) : (
+                      <option disabled>No Units Available</option>
+                    )}
+                  </select>
                 </div>
-              {/* ))} */}
+
+              </div>
             </div>
-{/* </div> */}
-            <div className="mt-4">
-              <label className="text-sm font-medium block mb-1">
-                Alternate Address <span className="text-gray-500">(Optional)</span>
-              </label>
-              <textarea
-                name="alternateAddress"
-                value={formData.alternateAddress}
+
+
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mt-6">
+
+              <RadioField
+                label="Ownership Type"
+                name="occupancy_type"
+                value={formData.occupancy_type}
                 onChange={handleChange}
-                className="border border-gray-300 rounded-md w-full h-20 p-3"
-              ></textarea>
+                required
+                options={[
+                  { label: "Owner", value: "owner" },
+                  { label: "Tenant", value: "tenant" },
+                ]}
+              />
+
+              <RadioField
+                label="Status"
+                name="status"
+                value={formData.status}
+                onChange={handleChange}
+                required
+                options={[
+                  { label: "Pending", value: "pending" },
+                  { label: "Approved", value: "complete" },
+                  { label: "Rejected", value: "rejected" },
+                ]}
+              />
+
+              <RadioField
+                label="Occupied"
+                name="is_occupied"
+                value={formData.is_occupied}
+                onChange={handleChange}
+                required
+                options={[
+                  { label: "Yes", value: "Yes" },
+                  { label: "No", value: "No" },
+                ]}
+              />
+
+              <RadioField
+                label="Membership Type"
+                name="membershipType"
+                value={formData.membershipType}
+                onChange={handleChange}
+                required
+                options={[
+                  { label: "Primary", value: "Primary" },
+                  { label: "Secondary", value: "Secondary" },
+                ]}
+              />
+
+              <RadioField
+                label="User Type"
+                name="userType"
+                value={formData.userType}
+                onChange={handleChange}
+                required
+                options={[
+                  { label: "Admin", value: "pms_admin" },
+                  { label: "Technician", value: "pms_technician" },
+                  { label: "Security Guard", value: "security_guard" },
+                  { label: "Valet Manager", value: "valet_manager" },
+                  { label: "User", value: "user" },
+                ]}
+              />
+
+              <RadioField
+                label="Lives Here "
+                name="lives_here"
+                value={formData.lives_here}
+                onChange={handleChange}
+                required
+                options={[
+                  { label: "Yes", value: "true" },
+                  { label: "No", value: "false" },
+                ]}
+              />
+
             </div>
+
+            {/* </div> */}
+            {/* ))} */}
+          </div>
           {/* </div> */}
-  
+          <div className="mt-4">
+            <label className="text-sm font-medium block mb-1">
+              Alternate Address <span className="text-gray-500">(Optional)</span>
+            </label>
+            <textarea
+              name="alternateAddress"
+              value={formData.alternateAddress}
+              onChange={handleChange}
+              className="border border-gray-300 rounded-md w-full h-20 p-3"
+            ></textarea>
+          </div>
+          {/* </div> */}
+
 
           <div className="border-t border-gray-300 p-6">
             <h3 className="text-xl font-bold text-gray-700 mb-4 pb-2 border-b border-gray-200">
