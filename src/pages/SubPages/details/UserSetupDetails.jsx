@@ -10,6 +10,7 @@ import {
   getBuildingsList,
   getFloorsByBuilding,
   getUnitsByFloor,
+  getSetupUsersById,
 } from "../../../api";
 import { getItemInLocalStorage } from "../../../utils/localStorage";
 import { useSelector } from "react-redux";
@@ -74,25 +75,31 @@ const UserSetupDetails = () => {
     if (file) setProfilePreview(URL.createObjectURL(file));
   };
 
+
   const fetchUserDetails = useCallback(async () => {
     try {
-      const res = await getSetupUsers();
+      const res = await getSetupUsersById(id);
 
-      if (!res || !res.data) {
-        toast.error("Failed to fetch users");
+      if (!res?.data) {
+        toast.error("Failed to fetch user details");
         return;
       }
+      const responseData = res.data;
 
-      const foundUser = res.data.find((u) => String(u.id) === String(id));
+      const foundUser = responseData.user || responseData;
 
-      if (foundUser) {
+      if (String(foundUser.id) === String(id)) {
         setUser(foundUser);
       } else {
+        console.error("User ID mismatch:", foundUser);
         toast.error("User not found");
         navigate("/setup/users-setup");
       }
     } catch (error) {
-      toast.error("Something went wrong while fetching user details");
+      toast.error(
+        error.response?.data?.message ||
+        "Something went wrong while fetching user details"
+      );
     }
   }, [id, navigate]);
 
@@ -561,6 +568,8 @@ const UserSetupDetails = () => {
                     </button>
                   </div>
                 </div>
+                <InfoBox label="Occupied" value={user.is_occupied ? "Yes" : "No"} />
+
                 <div className="bg-[#F9FAFB] p-4 rounded-lg shadow-sm">
                   <strong>Approvals:</strong>
 
@@ -674,11 +683,30 @@ const UserSetupDetails = () => {
               <h2 className="text-xl font-semibold text-gray-700 border-b pb-2 mb-4">
                 App
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
                 <InfoBox
                   label="App Downloaded"
                   value={user.is_downloaded ? "Yes" : "No"}
                 />
+
+                <InfoBox
+                  label="App Download Device Name"
+                  value={
+                    user.user_deives?.length
+                      ? user.user_deives[user.user_deives.length - 1]?.device_name || "N/A"
+                      : "N/A"
+                  }
+                />
+
+                <InfoBox
+                  label="App Download Device Type"
+                  value={
+                    user.user_deives?.length
+                      ? user.user_deives[user.user_deives.length - 1]?.device_type || "N/A"
+                      : "N/A"
+                  }
+                />
+
                 <InfoBox label="User Type" value={user.user_type} />
               </div>
             </section>

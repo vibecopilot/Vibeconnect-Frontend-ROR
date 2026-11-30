@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import SetupNavbar from "../../components/navbars/SetupNavbar";
-import { getSetupUsers, putSetupUser, getBuildings, getFloors, getUnits } from "../../api";
+import { getSetupUsers, putSetupUser, getBuildings, getFloors, getUnits, getSetupUsersById } from "../../api";
 import { getItemInLocalStorage } from "../../utils/localStorage";
 import { useSelector } from "react-redux";
 
@@ -103,150 +103,167 @@ const UserEdit = () => {
   });
 
   // ── Load user data ──────────────────────────────────────────────────────────
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const res = await getSetupUsers();
-        const users = Array.isArray(res?.data) ? res.data : [];
-        const u = users.find((u) => String(u.id) === String(id));
+ 
+useEffect(() => {
+  const fetchUser = async () => {
+    try {
+      setLoading(true);
 
-        if (!u) {
-          toast.error("User not found");
-          return navigate("/setup/users-setup");
-        }
+      const res = await getSetupUsersById(id);
 
-        // Map API fields → our formData shape
-        const userSite = u.user_sites?.[0] || {};
+      console.log("Get User By ID Response:", res?.data);
 
-        // Profile image: API returns profile_pic
-        const existingProfileImage =
-          u.profile_pic ||
-          u.profile_picture ||
-          u.user_face_url ||
-          null;
+      // Handle different API response formats
+      const responseData = res?.data;
 
-        setFormData({
-          title: u.title || "",
-          firstname: u.firstname || "",
-          lastname: u.lastname || "",
-          email: u.email || "",
-          mobile: u.mobile || "",
-          password: "",
+      const u = Array.isArray(responseData)
+        ? responseData.find((item) => String(item.id) === String(id))
+        : responseData?.user ||
+          responseData?.data?.user ||
+          responseData?.data ||
+          responseData;
 
-          userType: String(u.user_type || "user").toLowerCase(),
-
-          // Ownership
-          occupancy_type: userSite.ownership || u.occupancy_type || "",
-
-          // Status based on is_admin_approved
-          is_admin_approved:
-            u.is_admin_approved === true
-              ? true
-              : u.is_admin_approved === false
-                ? false
-                : null,
-
-          status:
-            u.is_admin_approved === true
-              ? "complete"
-              : u.is_admin_approved === false
-                ? "rejected"
-                : "pending",
-
-          birth_date: u.birth_date
-            ? u.birth_date.slice(0, 10)
-            : "",
-
-          // Lives Here
-          lives_here:
-            userSite.lives_here === true || u.lives_here === true
-              ? "true"
-              : userSite.lives_here === false || u.lives_here === false
-                ? "false"
-                : "",
-
-          // Membership
-          membershipType:
-            String(userSite.ownership_type || "").toLowerCase() === "primary"
-              ? "Primary"
-              : String(userSite.ownership_type || "").toLowerCase() === "secondary"
-                ? "Secondary"
-                : "",
-
-          // Occupied: check both root and nested API fields
-          is_occupied: (() => {
-            const occupied = u.is_occupied ?? userSite.is_occupied;
-
-            if (occupied === true || String(occupied).toLowerCase() === "yes" ||
-              String(occupied).toLowerCase() === "true") {
-              return "Yes";
-            }
-
-            if (occupied === false || String(occupied).toLowerCase() === "no" ||
-              String(occupied).toLowerCase() === "false") {
-              return "No";
-            }
-
-            return "";
-          })(),
-
-          panCard: u.pan_number || "",
-          gstin: u.gst_number || "",
-          alternateAddress: u.user_address || "",
-
-          anniversary: u.anniversary
-            ? u.anniversary.slice(0, 10)
-            : "",
-
-          alternateEmail: u.email_1 || "",
-          intercomNumber: u.intercom_number || "",
-          landlineNumber: u.landline_number || "",
-          evConnection: u.ev_connection || "",
-
-          user_status: u.user_status ?? true,
-          profile_picture: null,
-        });
-
-        setProfileImage(existingProfileImage);
-
-        const buildId = userSite.build_id || "";
-        const floorId = userSite.floor_id || "";
-        const unitId = userSite.unit_id || "";
-
-        setSelectedTower(buildId);
-        setSelectedFloorId(floorId);
-        setSelectedUnit(unitId);
-
-        // Load buildings
-        const buildingRes = await getBuildings();
-        setBuildings(buildingRes?.data || []);
-
-        // Load floors
-        if (buildId) {
-          const floorRes = await getFloors(buildId);
-          setFloors(floorRes?.data || []);
-        }
-
-        // Load units
-        if (floorId) {
-          const unitRes = await getUnits(floorId);
-          setUnits(unitRes?.data || []);
-        }
-        // If there's an existing profile picture URL, show it
-        // if (u.profile_picture && typeof u.profile_picture === "string") {
-        //   setProfileImage(u.profile_picture);
-        // }
-      } catch (err) {
-        toast.error("Failed to fetch user details");
-      } finally {
-        setLoading(false);
+      if (!u || String(u.id) !== String(id)) {
+        console.error("User not found for ID:", id);
+        toast.error("User not found");
+        navigate("/setup/users-setup");
+        return;
       }
-    };
 
+      console.log("Fetched User:", u);
+
+      const userSite = u.user_sites?.[0] || {};
+
+      const existingProfileImage =
+        u.profile_pic ||
+        u.profile_picture ||
+        u.user_face_url ||
+        null;
+
+      setFormData({
+        title: u.title || "",
+        firstname: u.firstname || "",
+        lastname: u.lastname || "",
+        email: u.email || "",
+        mobile: u.mobile || "",
+        password: "",
+
+        userType: String(u.user_type || "user").toLowerCase(),
+
+        occupancy_type:
+          userSite.ownership || u.occupancy_type || "",
+
+        is_admin_approved:
+          u.is_admin_approved === true
+            ? true
+            : u.is_admin_approved === false
+              ? false
+              : null,
+
+        status:
+          u.is_admin_approved === true
+            ? "complete"
+            : u.is_admin_approved === false
+              ? "rejected"
+              : "pending",
+
+        birth_date: u.birth_date
+          ? u.birth_date.slice(0, 10)
+          : "",
+
+        lives_here:
+          userSite.lives_here === true || u.lives_here === true
+            ? "true"
+            : userSite.lives_here === false || u.lives_here === false
+              ? "false"
+              : "",
+
+        membershipType:
+          String(userSite.ownership_type || "").toLowerCase() === "primary"
+            ? "Primary"
+            : String(userSite.ownership_type || "").toLowerCase() === "secondary"
+              ? "Secondary"
+              : "",
+
+        is_occupied:
+          u.is_occupied === true
+            ? "true"
+            : u.is_occupied === false
+              ? "false"
+              : "",
+
+        panCard: u.pan_number || "",
+        gstin: u.gst_number || "",
+        alternateAddress: u.user_address || "",
+
+        anniversary: u.anniversary
+          ? u.anniversary.slice(0, 10)
+          : "",
+
+        alternateEmail: u.email_1 || "",
+        intercomNumber: u.intercom_number || "",
+        landlineNumber: u.landline_number || "",
+        evConnection: u.ev_connection || "",
+
+        user_status: u.user_status ?? true,
+        profile_picture: null,
+      });
+
+      setProfileImage(existingProfileImage);
+
+      const buildId = userSite.build_id || "";
+      const floorId = userSite.floor_id || "";
+      const unitId = userSite.unit_id || "";
+
+      setSelectedTower(String(buildId));
+      setSelectedFloorId(String(floorId));
+      setSelectedUnit(String(unitId));
+
+      // Fetch buildings
+      const buildingRes = await getBuildings();
+
+      setBuildings(
+        Array.isArray(buildingRes?.data)
+          ? buildingRes.data
+          : buildingRes?.data?.buildings || []
+      );
+
+      // Fetch floors
+      if (buildId) {
+        const floorRes = await getFloors(buildId);
+
+        setFloors(
+          Array.isArray(floorRes?.data)
+            ? floorRes.data
+            : floorRes?.data?.floors || []
+        );
+      }
+
+      // Fetch units
+      if (floorId) {
+        const unitRes = await getUnits(floorId);
+
+        setUnits(
+          Array.isArray(unitRes?.data)
+            ? unitRes.data
+            : unitRes?.data?.units || []
+        );
+      }
+
+    } catch (err) {
+      console.error("Fetch User Error:", err);
+      console.error("API Error Response:", err.response?.data);
+
+      toast.error("Failed to fetch user details");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (id) {
     fetchUser();
-  }, [id, navigate]);
-
-
+  }
+}, [id, navigate]);
 
   // ── Handlers ────────────────────────────────────────────────────────────────
   const handleChange = (e) => {
@@ -766,8 +783,8 @@ const UserEdit = () => {
                 onChange={handleChange}
                 required
                 options={[
-                  { label: "Yes", value: "Yes" },
-                  { label: "No", value: "No" },
+                  { label: "Yes", value: "true" },
+                  { label: "No", value: "false" },
                 ]}
               />
 
