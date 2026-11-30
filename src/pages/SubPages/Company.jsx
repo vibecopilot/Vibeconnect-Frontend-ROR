@@ -30,20 +30,26 @@ const Company = () => {
       .then((res) => {
         if (!active) return;
         const data = res?.data ?? res;
-        setCompanies(Array.isArray(data) ? data : []);
+        const list = Array.isArray(data) ? data : [];
+        setCompanies(list);
+
+        // Only the logged-in user's company can be selected for logo upload.
+        const ownCompany = list.find(
+          (c) => String(c.id) === String(currentCompanyId),
+        );
+        if (ownCompany) setSelectedCompanyId(String(ownCompany.id));
       })
       .catch((err) => console.error("Failed to load companies:", err));
     return () => {
       active = false;
     };
-  }, []);
+  }, [currentCompanyId]);
 
-  const selectedCompany = useMemo(
-    () => companies.find((c) => String(c.id) === String(selectedCompanyId)),
-    [companies, selectedCompanyId],
-  );
-  const currentCompany = useMemo(
-    () => companies.find((c) => String(c.id) === String(currentCompanyId)),
+  const logoCompanies = useMemo(
+    () =>
+      companies.filter(
+        (company) => String(company.id) === String(currentCompanyId),
+      ),
     [companies, currentCompanyId],
   );
 
@@ -200,8 +206,8 @@ const Company = () => {
         <section className="w-full max-w-md bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
           <h2 className="text-lg font-semibold mb-1">Company Logo</h2>
           <p className="text-sm text-gray-500 mb-4">
-            Upload a logo for a company. It will be shown in the app header and
-            sidebar for that company.
+            Upload a logo for your company. It will be shown in the app header
+            and sidebar.
           </p>
 
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -216,21 +222,12 @@ const Company = () => {
             className="w-full border border-gray-300 rounded-md p-2 mb-4"
           >
             <option value="">Select company</option>
-            {companies.map((company) => (
+            {logoCompanies.map((company) => (
               <option key={company.id} value={company.id}>
                 {company.name}
               </option>
             ))}
           </select>
-
-          {selectedCompanyId &&
-            String(selectedCompanyId) !== String(currentCompanyId) && (
-              <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md p-2 mb-4">
-                This logo applies to “{selectedCompany?.name}”. Your current
-                header shows “{currentCompany?.name || "your company"}”. Log in
-                as the selected company to see it in the header.
-              </p>
-            )}
 
           <div className="flex items-center gap-4 mb-4">
             <img
@@ -282,7 +279,8 @@ const Company = () => {
           </div>
         </section>
 
-        {/* Create company (logo can be added at creation time too) */}
+        {/* Create company (logo can be added at creation time too).
+            Temporarily commented out for now; keep this code for re-enabling.
         <section className="w-full max-w-md bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
           <h2 className="text-lg font-semibold mb-4">Add Company</h2>
           <form className="flex flex-col gap-4" onSubmit={handleCreateCompany}>
@@ -312,6 +310,7 @@ const Company = () => {
             </button>
           </form>
         </section>
+        */}
       </div>
     </div>
   );
