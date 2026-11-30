@@ -2289,6 +2289,15 @@ export const getSetupUsers = async (params = {}) =>
       ...params,
     },
   });
+
+  export const getSetupUsersById = async (id) =>
+  axiosInstance.get(`/users/${id}.json`, {
+    params: {
+      token:token,
+      user_status: true,
+    },
+  });
+
 export const putSetupUser = async (userId, data) =>
   axiosInstance.put(`/users/${userId}.json`, data, {
     params: {

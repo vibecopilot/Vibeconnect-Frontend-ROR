@@ -602,8 +602,8 @@ const AddUser = () => {
                 onChange={handleChange}
                 required
                 options={[
-                  { label: "Yes", value: "Yes" },
-                  { label: "No", value: "No" },
+                  { label: "Yes", value: "true" },
+                  { label: "No", value: "false" },
                 ]}
               />
 
