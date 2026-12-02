@@ -579,6 +579,7 @@ const AddUser = () => {
                 options={[
                   { label: "Owner", value: "owner" },
                   { label: "Tenant", value: "tenant" },
+                  { label: "Employee", value: "employee" },
                 ]}
               />
 

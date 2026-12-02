@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import QRCode from "qrcode.react";
 import LotusLogo from "../assets/LotusLogo.png"
 import GoyalLogo from "../assets/GoyalLogo.png"
+import { isDynamicQrCompany } from "../utils/dynamicQr";
 
 const getOrdinalSuffix = (day) => {
   const value = Number(day);
@@ -35,11 +36,18 @@ const OtpAndQr = () => {
     Number(companyId) === 57 ||
     Number(userData?.site_company_id) === 57 ||
     /titanium\s*tech\s*park/i.test(userData?.site_name || "");
+  const isCompany56 =
+    Number(companyId) === 56 || Number(userData?.site_company_id) === 56;
+  const supportsDynamicQr =
+    isCompany57 ||
+    isCompany56 ||
+    isDynamicQrCompany(companyId) ||
+    isDynamicQrCompany(userData?.site_company_id);
 
-  // Fetch a fresh 32-character QR token every 30 seconds for company 57 only.
+  // Fetch a fresh 32-character QR token every 30 seconds for companies 56 and 57.
   // All other companies keep their existing QR behaviour.
   useEffect(() => {
-    if (!id || !isCompany57) {
+    if (!id || !supportsDynamicQr) {
       setDynamicQrToken("");
       return undefined;
     }
@@ -80,7 +88,7 @@ const OtpAndQr = () => {
       clearTimeout(refreshTimer);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [id, isCompany57]);
+  }, [id, supportsDynamicQr]);
 
   useEffect(() => {
     if (!dynamicQrToken) return undefined;
@@ -375,7 +383,7 @@ setCompanyId(response.data.company_id);
   }
 
   // ─── Company 56 — Lotus Developers Layout ────────────────────────────────────
-if (Number(userData?.company_id) === 56) {
+if (isCompany56) {
     const getOrdinal = (n) => {
       const s = [ "RD"];
       const v = n % 100;
@@ -432,19 +440,46 @@ if (Number(userData?.company_id) === 56) {
               boxShadow: `0 0 0 4px ${darkBrown}, 0 0 0 6px ${gold}55`,
             }}
           >
-            {QrCodePic ? (
-              <img
-                src={QrCodePic}
-                alt="QR Code"
-                className={`w-full max-w-[230px] h-auto ${!isApproved ? "blur-sm opacity-50" : ""
-                  }`}
-              />
-            ) : (
-              <div className="w-[230px] h-[230px] flex items-center justify-center">
-                <p className="text-gray-400 text-xs text-center">QR not available</p>
-              </div>
-            )}
+            <div className={!isApproved ? "blur-sm opacity-50" : ""}>
+              {dynamicQrToken ? (
+                <QRCode
+                  value={dynamicQrToken}
+                  size={230}
+                  level="H"
+                  includeMargin={true}
+                  fgColor={darkBrown}
+                  bgColor="#FFFFFF"
+                  imageSettings={{
+                    src: LotusLogo,
+                    width: 60,
+                    height: 34,
+                    excavate: true,
+                  }}
+                />
+              ) : QrCodePic ? (
+                <img
+                  src={QrCodePic}
+                  alt="QR Code"
+                  className="w-full max-w-[230px] h-auto"
+                />
+              ) : (
+                <div className="w-[230px] h-[230px] flex items-center justify-center">
+                  <p className="text-gray-400 text-xs text-center">QR not available</p>
+                </div>
+              )}
+            </div>
           </div>
+
+          {dynamicQrToken && (
+            <p
+              className="mt-2 text-[10px] uppercase"
+              style={{ color: gold, letterSpacing: "0.18em" }}
+            >
+              {qrSecondsLeft > 0
+                ? `Refreshes in ${qrSecondsLeft}s`
+                : "Refreshing..."}
+            </p>
+          )}
 
           {/* ── Divider ── */}
           <div className="flex items-center w-full my-5 px-2">

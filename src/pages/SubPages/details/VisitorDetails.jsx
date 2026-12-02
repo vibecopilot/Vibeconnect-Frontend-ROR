@@ -7,12 +7,19 @@ import Table from "../../../components/table/Table";
 import { BiEdit, BiQr } from "react-icons/bi";
 import Navbar from "../../../components/Navbar";
 import VisitorQRCode from "../../../containers/modals/VisitorQRCode";
+import DynamicVisitorQRCode from "../../../containers/modals/DynamicVisitorQRCode";
+import { getItemInLocalStorage } from "../../../utils/localStorage";
+import { isDynamicQrCompany } from "../../../utils/dynamicQr";
 
 const VisitorDetails = () => {
   const [details, setDetails] = useState({});
   const [deviceLogs, setDeviceLogs] = useState([]);
   const [visitorLogs, setVisitorLogs] = useState([]);
   const [qrModal, setQrmodal] = useState(false);
+  const [dynamicQrModal, setDynamicQrModal] = useState(false);
+  const dynamicQrEnabled = isDynamicQrCompany(
+    getItemInLocalStorage("COMPANYID")
+  );
   const hasProfileImage =
     details.profile_picture &&
     !details.profile_picture.includes("upload.svg");
@@ -238,6 +245,14 @@ const VisitorDetails = () => {
           >
             <BiQr /> QR Code
           </button>
+          {dynamicQrEnabled && (
+            <button
+              onClick={() => setDynamicQrModal(true)}
+              className="border-2 border-black rounded-full px-2 p-1 flex items-center gap-2"
+            >
+              <BiQr /> Live QR
+            </button>
+          )}
           <Link
             to={`/admin/passes/visitors/edit-visitor/${id}`}
             className="border-2 border-black rounded-full px-2 p-1 flex items-center gap-2"
@@ -501,6 +516,13 @@ const VisitorDetails = () => {
         <VisitorQRCode
           QR={buildUrl(details.qr_code_image_url)}
           onClose={() => setQrmodal(false)}
+        />
+      )}
+      {dynamicQrModal && dynamicQrEnabled && (
+        <DynamicVisitorQRCode
+          visitorId={id}
+          onClose={() => setDynamicQrModal(false)}
+          fallbackQrUrl={buildUrl(details.qr_code_image_url)}
         />
       )}
     </section>
