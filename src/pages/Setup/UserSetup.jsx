@@ -67,6 +67,7 @@ const UserSetup = () => {
   const [filterBuilding, setFilterBuilding] = useState("");
   const [filterFloor, setFilterFloor] = useState("");
   const [filterUnit, setFilterUnit] = useState("");
+  const [filterOwnership, setFilterOwnership] = useState("");
   const [buildings, setBuildings] = useState([]);
   const [floors, setFloors] = useState([]);
   const [units, setUnits] = useState([]);
@@ -100,6 +101,9 @@ const UserSetup = () => {
     if (filterBuilding) params["q[building_id_eq]"] = filterBuilding;
     if (filterFloor) params["q[floor_id_eq]"] = filterFloor;
     if (filterUnit) params["q[unit_id_eq]"] = filterUnit;
+    if (filterOwnership) {
+      params["q[user_sites_ownership_eq]"] = filterOwnership;
+    }
 
     if (filterAppDownloaded === "yes") {
       params["q[is_downloaded_eq]"] = true;
@@ -579,6 +583,19 @@ const UserSetup = () => {
         return false;
       }
 
+      /* ---------- OWNERSHIP TYPE ---------- */
+      if (filterOwnership) {
+        const ownerships = Array.isArray(user.user_sites)
+          ? user.user_sites.map((site) =>
+            String(site.ownership || "").toLowerCase()
+          )
+          : [];
+
+        if (!ownerships.includes(filterOwnership)) {
+          return false;
+        }
+      }
+
       return true;
     });
   }, [
@@ -593,6 +610,7 @@ const UserSetup = () => {
     filterBuilding,
     filterFloor,
     filterUnit,
+    filterOwnership,
   ]);
 
   // ✅ Reset to page 1 whenever the filtered list itself changes (tab,
@@ -619,6 +637,7 @@ const UserSetup = () => {
     setFilterBuilding("");
     setFilterFloor("");
     setFilterUnit("");
+    setFilterOwnership("");
     setSearchText("");
     setFilteredData(users);
     setCurrentPage(1);
@@ -1230,6 +1249,7 @@ const UserSetup = () => {
             setFilterLastName("");
             setFilterEmail("");
             setFilterMobile("");
+            setFilterOwnership("");
             setUsers([]);
           }}
         />
@@ -1497,6 +1517,24 @@ const UserSetup = () => {
                     <option value="">All</option>
                     <option value="yes">Yes</option>
                     <option value="no">No</option>
+                  </select>
+                </div>
+
+
+                {/* OWNERSHIP TYPE */}
+                <div>
+                  <label className="text-sm font-medium text-gray-700">
+                    Ownership Type
+                  </label>
+                  <select
+                    value={filterOwnership}
+                    onChange={(e) => setFilterOwnership(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2.5 mt-1"
+                  >
+                    <option value="">All Ownership Types</option>
+                    <option value="owner">Owner</option>
+                    <option value="tenant">Tenant</option>
+                    <option value="employee">Employee</option>
                   </select>
                 </div>
 

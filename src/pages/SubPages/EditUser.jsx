@@ -639,6 +639,7 @@ const UserEdit = () => {
                   </option>
                   <option value="owner">Owner</option>
                   <option value="tenant">Tenant</option>
+                  <option value="employee">Employee</option>
                 </select>
               </div>
 
