@@ -81,6 +81,7 @@ import { ConstructionIcon } from "lucide-react";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
   const [user, setUser] = useState("");
   const [feat, setFeat] = useState("");
   const [siteIdState, setSiteIdState] = useState(
@@ -93,13 +94,20 @@ const Navbar = () => {
   const themeColor = useSelector((state) => state.theme.color);
   const fontSize = useSelector((state) => state.fontSize);
 
-  const handleMouseEnter = () => {
-    setOpen(true);
-  };
+ const handleMouseEnter = () => {
+  if (!isLocked) setOpen(true);
+};
 
-  const handleMouseLeave = () => {
-    setOpen(false);
-  };
+const handleMouseLeave = () => {
+  if (!isLocked) setOpen(false);
+};
+
+const handleToggleLock = () => {
+  const newLockedState = !isLocked;
+  setIsLocked(newLockedState);
+  setOpen(newLockedState);
+};
+
   const presentStatus = true;
   const currentTime = new Date().getHours();
 
@@ -259,11 +267,12 @@ const getAllowedFeatures = () => {
               nameClassName="text-white text-sm font-semibold text-center truncate"
             />
           </div>
-          <HiMenuAlt3
-            size={26}
-            className="cursor-pointer "
-            onClick={() => setOpen(!open)}
-          />
+        <HiMenuAlt3
+  size={26}
+  className="cursor-pointer"
+  onClick={handleToggleLock}
+  title={isLocked ? "Unlock Navbar" : "Lock Navbar"}
+/>
         </div>
         <div className="flex flex-col h-full gap-4 mb-5 relative">
           {/* admin */}
