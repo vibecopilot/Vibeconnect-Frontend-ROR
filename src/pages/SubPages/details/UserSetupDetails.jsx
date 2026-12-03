@@ -235,6 +235,7 @@ const UserSetupDetails = () => {
     ownershiptype: "",
     membershiptype: "Primary",
     livesHere: "Yes",
+    is_admin_approved: "",
   });
 
 
@@ -244,11 +245,26 @@ const UserSetupDetails = () => {
   };
 
   const openAddFlatModal = () => {
+    const existingSite =
+      user?.user_sites?.find(
+        (site) => String(site.site_id) === String(siteId)
+      ) || user?.user_sites?.[0] || {};
+
     setAddFlatForm((prev) => ({
       ...prev,
       building: "",
       floor: "",
       flatNumber: "",
+      ownershiptype: String(existingSite.ownership || "").toLowerCase(),
+      membershiptype: String(
+        existingSite.ownership_type || "primary"
+      ).toLowerCase(),
+      is_admin_approved:
+        user?.is_admin_approved === true
+          ? "true"
+          : user?.is_admin_approved === false
+            ? "false"
+            : "",
       landlineNumber: user?.landline_number || "",
       intercomNumber: user?.intercom_number || "",
       gstNumber: user?.gst_number || "",
@@ -412,6 +428,13 @@ const UserSetupDetails = () => {
       formData.append(
         "user[user_sites][][lives_here]",
         String(addFlatForm.livesHere === "Yes")
+      );
+
+      formData.append(
+        "user[is_admin_approved]",
+        addFlatForm.is_admin_approved === ""
+          ? ""
+          : String(addFlatForm.is_admin_approved)
       );
 
       // Debug FormData before API call
@@ -871,6 +894,7 @@ const UserSetupDetails = () => {
                     { value: "", label: "Select" },
                     { value: "owner", label: "Owner" },
                     { value: "tenant", label: "Tenant" },
+                    { value: "employee", label: "Employee" }
                   ]
                 )}
 
@@ -883,6 +907,19 @@ const UserSetupDetails = () => {
                   [
                     { value: "primary", label: "Primary" },
                     { value: "secondary", label: "Secondary" },
+                  ]
+                )}
+
+                {renderInputOrSelect(
+                  "Status",
+                  "is_admin_approved",
+                  "select",
+                  addFlatForm,
+                  handleFormChange,
+                  [
+                    { value: "", label: "Pending" },
+                    { value: "true", label: "Approved" },
+                    { value: "false", label: "Rejected" },
                   ]
                 )}
 
