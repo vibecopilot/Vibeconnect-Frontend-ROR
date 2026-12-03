@@ -2281,12 +2281,12 @@ export const getTransportation = async (transportationType) =>
       },
     },
   );
-export const getSetupUsers = async (params = {}) =>
+export const getSetupUsers = async () =>
   axiosInstance.get("/users.json", {
     params: {
       token:token,
-      user_status: true,
-      ...params,
+      // user_status: true,
+      // ...params,
     },
   });
 

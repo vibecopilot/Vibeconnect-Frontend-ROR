@@ -1046,9 +1046,9 @@ const UserSetup = () => {
           userType = "Valet Manager";
         } else if (row.user_type === "employee" || row.user_type === "Employee") {
           userType = "User";
-        }else if (row.user_type === "user" || row.user_type === "User") {
+        } else if (row.user_type === "user" || row.user_type === "User") {
           userType = "User";
-        }else if (
+        } else if (
           userTypeValue === "unit_resident" ||
           userTypeValue === "user" ||
           userTypeValue === "unit_owner"
@@ -1080,6 +1080,14 @@ const UserSetup = () => {
       },
       sortable: true,
       wrap: true,
+      width: "170px",
+    },
+
+    {
+      name: "Ownership Type",
+      selector: (row) => row.user_sites?.[0]?.ownership || "-",
+      sortable: true,
+      width: "120px",
     },
 
     {
