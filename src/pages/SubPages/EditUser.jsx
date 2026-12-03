@@ -782,7 +782,6 @@ useEffect(() => {
                 name="is_occupied"
                 value={formData.is_occupied}
                 onChange={handleChange}
-                required
                 options={[
                   { label: "Yes", value: "true" },
                   { label: "No", value: "false" },
