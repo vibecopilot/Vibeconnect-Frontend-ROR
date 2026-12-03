@@ -150,8 +150,8 @@ useEffect(() => {
 
         userType: String(u.user_type || "user").toLowerCase(),
 
-        occupancy_type:
-          userSite.ownership || u.occupancy_type || "",
+        occupancy_type: String(
+          userSite.ownership || u.occupancy_type || "").toLowerCase(),
 
         is_admin_approved:
           u.is_admin_approved === true
@@ -733,7 +733,7 @@ useEffect(() => {
                 options={[
                   { label: "Owner", value: "owner" },
                   { label: "Tenant", value: "tenant" },
-                  { label: "Employee", value: "employee" },
+                  { label: "Employee", value: "employee" || "Employee"},
                 ]}
               />
 
