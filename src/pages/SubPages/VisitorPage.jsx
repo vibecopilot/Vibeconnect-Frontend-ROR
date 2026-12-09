@@ -191,30 +191,30 @@ const VisitorPage = () => {
   };
 
   const actualTimeZ = (time) => {
-  if (!time) return "-";
+    if (!time) return "-";
 
-  return new Date(`1970-01-01T${time}`).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-};
-const actualFormat = (dateString) => {
-  if (!dateString) return "-";
-
-  const [date, time] = dateString.split("T");
-  const [year, month, day] = date.split("-");
-
-  const formattedTime = new Date(`1970-01-01T${time}`)
-    .toLocaleTimeString("en-US", {
+    return new Date(`1970-01-01T${time}`).toLocaleTimeString("en-US", {
       hour: "numeric",
       minute: "2-digit",
       hour12: true,
-      timeZone: "UTC",
     });
+  };
+  const actualFormat = (dateString) => {
+    if (!dateString) return "-";
 
-  return `${month}/${day}/${year} ${formattedTime}`;
-};
+    const [date, time] = dateString.split("T");
+    const [year, month, day] = date.split("-");
+
+    const formattedTime = new Date(`1970-01-01T${time}`)
+      .toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "UTC",
+      });
+
+    return `${month}/${day}/${year} ${formattedTime}`;
+  };
 
   // ✅ helper: safe csv escape
   const csvEscape = (v) => {
@@ -901,8 +901,9 @@ const actualFormat = (dateString) => {
           </Link>
         </div>
       ),
+      width: "100px"
     },
-    { name: "ID", selector: (row) => row.id, sortable: true },
+    { name: "ID", selector: (row) => row.id, sortable: true, width: "100px" },
     {
       name: "Profile",
       cell: (row) => {
@@ -910,12 +911,12 @@ const actualFormat = (dateString) => {
 
         // ✅ Case 1: profile_picture is string (your current API)
         if (typeof row.profile_picture === "string" && row.profile_picture.trim()) {
-          profileUrl = domainPrefix + row.profile_picture;
+          profileUrl = row.profile_picture;
         }
 
         // ✅ Case 2: profile_picture is object (future-safe)
         else if (row.profile_picture?.url) {
-          profileUrl = domainPrefix + row.profile_picture.url;
+          profileUrl = row.profile_picture.url;
         }
 
         // ✅ Case 3: fallback to QR image
@@ -938,12 +939,14 @@ const actualFormat = (dateString) => {
         );
       },
       sortable: true,
+      width: "100px"
     },
     { name: "Visitor Type", selector: (row) => row.visit_type, sortable: true },
     { name: "Name", selector: (row) => row.name, sortable: true },
-    { name: "Contact No.", selector: (row) => row.contact_no, sortable: true },
-    { name: "Purpose", selector: (row) => row.purpose, sortable: true },
-    { name: "Coming from", selector: (row) => row.coming_from, sortable: true },
+    { name: "Contact No.", selector: (row) => row.contact_no, sortable: true, width: "150px" },
+    { name: "Purpose", selector: (row) => row.purpose, sortable: true, width: "150px" },
+    { name: "Coming from", selector: (row) => row.coming_from, sortable: true, width: "150px" },
+    { name: "Note", selector: (row) => row.note || "-", sortable: true, width: "150px" },
     { name: expectedDateLabel, selector: (row) => row.expected_date ? formatDateUS(row.expected_date) : "-", sortable: true },
     { name: expectedTimeLabel, selector: (row) => row.expected_time ? actualTimeZ(row.expected_time) : "-", sortable: true },
     { name: "Vehicle No.", selector: (row) => row.vehicle_number, sortable: true },
@@ -1812,99 +1815,99 @@ const actualFormat = (dateString) => {
           </div>
         </div>
         {/* FILTER DRAWER */}
-{showFilters && (
-  <>
-    <div className="fixed inset-0 bg-black bg-opacity-40 z-40" onClick={() => setShowFilters(false)} />
+        {showFilters && (
+          <>
+            <div className="fixed inset-0 bg-black bg-opacity-40 z-40" onClick={() => setShowFilters(false)} />
 
-    <div className="fixed right-6 top-28 w-[380px] bg-white shadow-xl border rounded-xl z-50 p-6 max-h-[85vh] overflow-y-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-lg font-semibold">Filters</h2>
-        <button onClick={() => setShowFilters(false)} className="text-gray-500 hover:text-black">
-          <IoClose size={24} />
-        </button>
-      </div>
+            <div className="fixed right-6 top-28 w-[380px] bg-white shadow-xl border rounded-xl z-50 p-6 max-h-[85vh] overflow-y-auto">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-lg font-semibold">Filters</h2>
+                <button onClick={() => setShowFilters(false)} className="text-gray-500 hover:text-black">
+                  <IoClose size={24} />
+                </button>
+              </div>
 
-      {/* Date Range */}
-      <div className="mb-5">
-        <label className="text-sm font-medium block mb-2">
-          {page === "History" ? "Approval Date Range" : expectedDateRangeLabel}
-        </label>
-        <div className="flex gap-3">
-          <input
-            type="date"
-            value={page === "History" ? historyDateFrom : filterDateFrom}
-            onChange={(e) => page === "History" ? setHistoryDateFrom(e.target.value) : setFilterDateFrom(e.target.value)}
-            className="border p-2 rounded-md w-full"
-          />
-          <input
-            type="date"
-            value={page === "History" ? historyDateTo : filterDateTo}
-            onChange={(e) => page === "History" ? setHistoryDateTo(e.target.value) : setFilterDateTo(e.target.value)}
-            className="border p-2 rounded-md w-full"
-          />
-        </div>
-      </div>
+              {/* Date Range */}
+              <div className="mb-5">
+                <label className="text-sm font-medium block mb-2">
+                  {page === "History" ? "Approval Date Range" : expectedDateRangeLabel}
+                </label>
+                <div className="flex gap-3">
+                  <input
+                    type="date"
+                    value={page === "History" ? historyDateFrom : filterDateFrom}
+                    onChange={(e) => page === "History" ? setHistoryDateFrom(e.target.value) : setFilterDateFrom(e.target.value)}
+                    className="border p-2 rounded-md w-full"
+                  />
+                  <input
+                    type="date"
+                    value={page === "History" ? historyDateTo : filterDateTo}
+                    onChange={(e) => page === "History" ? setHistoryDateTo(e.target.value) : setFilterDateTo(e.target.value)}
+                    className="border p-2 rounded-md w-full"
+                  />
+                </div>
+              </div>
 
-      {/* Mobile */}
-      <div className="mb-5">
-        <label className="text-sm font-medium block mb-2">Mobile Number</label>
-        <input
-          type="text"
-          placeholder="Enter mobile number"
-          value={page === "History" ? historyMobile : filterMobile}
-          onChange={(e) => page === "History" ? setHistoryMobile(e.target.value) : setFilterMobile(e.target.value)}
-          className="border p-2 rounded-md w-full"
-        />
-      </div>
+              {/* Mobile */}
+              <div className="mb-5">
+                <label className="text-sm font-medium block mb-2">Mobile Number</label>
+                <input
+                  type="text"
+                  placeholder="Enter mobile number"
+                  value={page === "History" ? historyMobile : filterMobile}
+                  onChange={(e) => page === "History" ? setHistoryMobile(e.target.value) : setFilterMobile(e.target.value)}
+                  className="border p-2 rounded-md w-full"
+                />
+              </div>
 
-      {/* Host / Approval Status */}
-      {page !== "History" && (
-        <div className="mb-5">
-          <label className="text-sm font-medium block mb-2">Host Approval</label>
-          <select
-            value={filterApproval}
-            onChange={(e) => setFilterApproval(e.target.value)}
-            className="border p-2 rounded-md w-full"
-          >
-            <option value="">All</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-            <option value="pending">Pending</option>
-          </select>
-        </div>
-      )}
+              {/* Host / Approval Status */}
+              {page !== "History" && (
+                <div className="mb-5">
+                  <label className="text-sm font-medium block mb-2">Host Approval</label>
+                  <select
+                    value={filterApproval}
+                    onChange={(e) => setFilterApproval(e.target.value)}
+                    className="border p-2 rounded-md w-full"
+                  >
+                    <option value="">All</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="pending">Pending</option>
+                  </select>
+                </div>
+              )}
 
-      {page === "History" && (
-        <div className="mb-5">
-          <label className="text-sm font-medium block mb-2">Approval Status</label>
-          <select
-            value={historyStatus}
-            onChange={(e) => setHistoryStatus(e.target.value)}
-            className="border p-2 rounded-md w-full"
-          >
-            <option value="">All</option>
-            <option value="approved">Approved</option>
-            <option value="denied">Denied</option>
-          </select>
-        </div>
-      )}
+              {page === "History" && (
+                <div className="mb-5">
+                  <label className="text-sm font-medium block mb-2">Approval Status</label>
+                  <select
+                    value={historyStatus}
+                    onChange={(e) => setHistoryStatus(e.target.value)}
+                    className="border p-2 rounded-md w-full"
+                  >
+                    <option value="">All</option>
+                    <option value="approved">Approved</option>
+                    <option value="denied">Denied</option>
+                  </select>
+                </div>
+              )}
 
-      {/* Buttons */}
-      <div className="flex gap-3 pt-4 border-t">
-        <button onClick={handleClearFilters} className="flex-1 border py-3 rounded-lg font-medium">
-          Reset
-        </button>
-        <button
-          onClick={handleApplyFilters}
-          style={{ background: themeColor }}
-          className="flex-1 text-white py-3 rounded-lg font-medium"
-        >
-          Apply Filters
-        </button>
-      </div>
-    </div>
-  </>
-)}
+              {/* Buttons */}
+              <div className="flex gap-3 pt-4 border-t">
+                <button onClick={handleClearFilters} className="flex-1 border py-3 rounded-lg font-medium">
+                  Reset
+                </button>
+                <button
+                  onClick={handleApplyFilters}
+                  style={{ background: themeColor }}
+                  className="flex-1 text-white py-3 rounded-lg font-medium"
+                >
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </section>
     </div>
   );
