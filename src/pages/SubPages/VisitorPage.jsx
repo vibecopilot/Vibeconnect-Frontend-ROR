@@ -34,7 +34,7 @@ import { MAX_PER_PAGE } from "../../api/pagination";
 const VisitorPage = () => {
   const [page, setPage] = useState("all");
   const themeColor = useSelector((state) => state.theme.color);
-  const [selectedVisitor, setSelectedVisitor] = useState("expected");
+  const [selectedVisitor, setSelectedVisitor] = useState("unexpected");
   const [visitor, setVisitor] = useState([]);
   const [all, setAll] = useState([]);
   const [visitorIn, setVisitorIn] = useState([]);
@@ -326,6 +326,7 @@ const VisitorPage = () => {
         "Contact No",
         "Purpose",
         "Coming From",
+        "Note",
         expectedDateLabel,
         expectedTimeLabel,
         "Vehicle No",
@@ -350,6 +351,7 @@ const VisitorPage = () => {
           csvEscape(r.contact_no || ""),
           csvEscape(r.purpose || ""),
           csvEscape(r.coming_from || ""),
+          csvEscape(r.note || ""),
           csvEscape(r.expected_date ? formatDateUS(r.expected_date) : ""),
           csvEscape(r.expected_time ? actualTimeZ(r.expected_time) : ""),
           csvEscape(r.vehicle_number || ""),
