@@ -867,6 +867,7 @@ import SugeePrivacyPolicy from "./pages/Setup/Abous/SugeePrivacyPolicy.jsx";
 import LotusHRMSPrivacyPolicy from "./pages/Setup/Abous/LotusHrms.jsx";
 import VibePulsePolicy from "./pages/Setup/Abous/VibePulse.jsx";
 import NotandaeCirclePrivacyPolicy from "./pages/Setup/Abous/NotandaeCircle.jsx";
+import MalpaniPrivacyPolicy from "./pages/Setup/Abous/MalpaniPrivacy.jsx";
 
 
 
@@ -7095,6 +7096,7 @@ function App() {
         />
         <Route path="/setup/privacy_policy" element={<PrivacyPolicy />} />
         <Route path="/parinee/privacy_policy" element={<ParineePrivacyPolicy />} />
+        <Route path="/malpani/privacy_policy" element={<MalpaniPrivacyPolicy />} />
         <Route path="/happy_homes/privacy_policy" element={<HappyHomesPrivacyPolicy />} />
         <Route path="/sugee/privacy_policy" element={<SugeePrivacyPolicy />} />
         <Route path="/lotus_hrms/privacy_policy" element={<LotusHRMSPrivacyPolicy />} />
