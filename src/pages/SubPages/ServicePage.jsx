@@ -28,6 +28,7 @@ const ServicePage = () => {
   const [showExportModal, setShowExportModal] = useState(false);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [loading, setLoading] = useState(true);
 
   /* ===== BULK UPLOAD STATES ===== */
   const [showImportModal, setShowImportModal] = useState(false);
@@ -108,19 +109,29 @@ const ServicePage = () => {
 
   useEffect(() => {
     const fetchService = async () => {
+      setLoading(true);
+
       try {
         const serviceResponse = await getSoftServices();
-        const sortedServiceData = serviceResponse.data?.soft_services.sort(
-          (a, b) => new Date(b.created_at) - new Date(a.created_at)
-        );
+
+        const sortedServiceData =
+          serviceResponse.data?.soft_services?.sort(
+            (a, b) =>
+              new Date(b.created_at) - new Date(a.created_at)
+          ) || [];
+
         setFilteredData(sortedServiceData);
         setServices(sortedServiceData);
       } catch (error) {
-        console.log(error);
+        console.error("Error fetching services:", error);
+        toast.error("Failed to fetch services");
+      } finally {
+        setLoading(false);
       }
     };
+
     fetchService();
-  }, [activeSiteId]); // ✅ re-fetch when site changes
+  }, [activeSiteId]);
 
   const handleSearch = (event) => {
     const searchValue = event.target.value;
@@ -285,16 +296,32 @@ const ServicePage = () => {
           </div>
         </div>
 
-        {servicess.length ? (
-          <Table
-            columns={column}
-            data={filteredData}
-            selectableRow
-            onSelectedRows={handleSelectedRows}
-          />
+        {loading ? (
+          <div className="flex justify-center items-center w-full min-h-[300px]">
+            <DNA
+              visible={true}
+              height="100"
+              width="100"
+              ariaLabel="dna-loading"
+            />
+          </div>
+        ) : servicess.length > 0 ? (
+          filteredData.length > 0 ? (
+            <Table
+              columns={column}
+              data={filteredData}
+              selectableRow
+              onSelectedRows={handleSelectedRows}
+            />
+          ) : (
+            <div className="flex justify-center items-center w-full min-h-[200px]">
+              <p className="text-sm text-gray-500 font-medium">
+                No matching services found
+              </p>
+            </div>
+          )
         ) : (
-          // <DNA height={120} width={120} />
-          <div className="flex justify-center items-center w-full h-full min-h-[200px]">
+          <div className="flex justify-center items-center w-full min-h-[200px]">
             <p className="text-sm text-gray-500 font-medium">
               No services found
             </p>

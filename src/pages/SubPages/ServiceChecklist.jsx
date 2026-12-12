@@ -12,6 +12,8 @@ import { BsEye } from "react-icons/bs";
 import { FaCopy } from "react-icons/fa";
 import SiteHeader from "../../components/SiteHeader";
 import { getItemInLocalStorage } from "../../utils/localStorage";
+import { DNA } from "react-loader-spinner";
+import toast from "react-hot-toast";
 
 const ServiceChecklist = () => {
   const [searchChecklistText, setSearchChecklistCheck] = useState("");
@@ -22,6 +24,8 @@ const ServiceChecklist = () => {
   const [activeSiteId, setActiveSiteId] = useState(
     () => getItemInLocalStorage("SITEID")
   );
+  const [loading, setLoading] = useState(true);
+
   const checklistColumn = [
     {
       name: "Action",
@@ -87,19 +91,31 @@ const ServiceChecklist = () => {
     },
   ];
   const fetchServicesChecklist = async () => {
+    setLoading(true);
+
     try {
       const checklistResponse = await getServicesChecklist();
-      const sortedChecklists = checklistResponse.data.checklists.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      const sortedChecklists =
+        checklistResponse.data?.checklists?.sort(
+          (a, b) =>
+            new Date(b.created_at) - new Date(a.created_at)
+        ) || [];
+
       setFilteredChecklistData(sortedChecklists);
       setChecklists(sortedChecklists);
     } catch (error) {
       console.error(error);
+      toast.error("Failed to fetch service checklists");
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchServicesChecklist();
-  }, [activeSiteId]); // ✅ re-fetch when site changes
+  }, [activeSiteId]);
+
   const handleChecklistSearch = (event) => {
     const searchValue = event.target.value;
     setSearchChecklistCheck(searchValue);
@@ -206,10 +222,30 @@ const ServiceChecklist = () => {
   </button> */}
           </div>
         </div>
-        {checklists.length !== 0 ? (
-          <Table columns={checklistColumn} data={filteredChecklistData} />
+        {loading ? (
+          <div className="flex justify-center items-center w-full min-h-[300px]">
+            <DNA
+              visible={true}
+              height="100"
+              width="100"
+              ariaLabel="dna-loading"
+            />
+          </div>
+        ) : checklists.length > 0 ? (
+          filteredChecklistData.length > 0 ? (
+            <Table
+              columns={checklistColumn}
+              data={filteredChecklistData}
+            />
+          ) : (
+            <div className="flex justify-center items-center w-full min-h-[200px]">
+              <p className="text-sm text-gray-500 font-medium">
+                No matching checklists found
+              </p>
+            </div>
+          )
         ) : (
-          <div className="flex justify-center items-center w-full h-full min-h-[200px]">
+          <div className="flex justify-center items-center w-full min-h-[200px]">
             <p className="text-sm text-gray-500 font-medium">
               No checklists found
             </p>
