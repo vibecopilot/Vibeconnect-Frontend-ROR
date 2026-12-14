@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Navbar from "../../../components/Navbar";
 import {
-    amenityInvoicePdf,
+  amenityInvoicePdf,
   domainPrefix,
   getAmenitiesBookingById,
+  getSetupUsersById,
   postPaymentBookings,
   updateAmenityBook,
 } from "../../../api";
@@ -46,12 +47,17 @@ const BookingDetails = () => {
   const [previewImage, setPreviewImage] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
+  const [userLocation, setUserLocation] = useState({
+    buildingName: "-",
+    floorName: "-",
+    unitName: "-",
+  });
+
   const fetchData = async () => {
     setLoading(true);
+
     try {
       const bookingResponse = await getAmenitiesBookingById(id);
-
-      console.log("FULL RESPONSE:", bookingResponse);
 
       const bookingD = bookingResponse?.data || bookingResponse;
 
@@ -63,6 +69,52 @@ const BookingDetails = () => {
       setBookingDetails(bookingD);
       setBooking(bookingD);
       setFacilityDetails(bookingD.amenity);
+
+      // Fetch user details using user_id
+
+      if (bookingD.user_id) {
+        try {
+          const userResponse = await getSetupUsersById(bookingD.user_id);
+
+          const userData =
+            userResponse?.data?.user ||
+            userResponse?.data?.data ||
+            userResponse?.data ||
+            userResponse;
+
+          console.log("USER DETAILS:", userData);
+
+          // Find matching site
+          const userSite = userData?.user_sites?.find(
+            (site) =>
+              Number(site.site_id) === Number(bookingD.site_id)
+          );
+
+          setUserLocation({
+            buildingName: userData?.building?.name || "-",
+            floorName:
+              userData?.floor?.name ||
+              userData?.unit?.floor?.name ||
+              "-",
+            unitName:
+              userData?.unit?.name ||
+              userData?.unit_name ||
+              "-",
+          });
+
+          console.log("MATCHED SITE:", userSite);
+        } catch (userError) {
+          console.error("User API Error:", userError);
+
+          setUserLocation({
+            buildingName: "-",
+            floorName: "-",
+            unitName: "-",
+          });
+        }
+      }
+
+
     } catch (error) {
       console.error("Error fetching data:", error);
       setError("Failed to fetch data. Please try again.");
@@ -153,24 +205,24 @@ const BookingDetails = () => {
     }));
   };
 
-const handleInvoice = async () => {
-  try {
-    const response = await amenityInvoicePdf(id);
+  const handleInvoice = async () => {
+    try {
+      const response = await amenityInvoicePdf(id);
 
-    const url = window.URL.createObjectURL(
-      new Blob([response.data], { type: "application/pdf" })
-    );
+      const url = window.URL.createObjectURL(
+        new Blob([response.data], { type: "application/pdf" })
+      );
 
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `invoice_${id}.pdf`;
-    link.click();
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `invoice_${id}.pdf`;
+      link.click();
 
-    window.URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error("Invoice download failed:", error);
-  }
-};
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Invoice download failed:", error);
+    }
+  };
 
   if (loading) {
     return (
@@ -291,11 +343,11 @@ const handleInvoice = async () => {
   }
   const slotTime = selectedSlot
     ? `${String(selectedSlot.start_hr || 0).padStart(2, "0")}:${String(
-        selectedSlot.start_min || 0,
-      ).padStart(2, "0")} - ${String(selectedSlot.end_hr || 0).padStart(
-        2,
-        "0",
-      )}:${String(selectedSlot.end_min || 0).padStart(2, "0")}`
+      selectedSlot.start_min || 0,
+    ).padStart(2, "0")} - ${String(selectedSlot.end_hr || 0).padStart(
+      2,
+      "0",
+    )}:${String(selectedSlot.end_min || 0).padStart(2, "0")}`
     : "N/A";
   // console.log("slot time", slotTime);
 
@@ -358,7 +410,7 @@ const handleInvoice = async () => {
               {bookingDetails.status === "paid" && (
                 <>
                   <button className="w-[150px] flex items-center justify-center gap-2 bg-blue-500 text-white p-2 rounded-md"
-                  onClick={() => handleInvoice()}
+                    onClick={() => handleInvoice()}
                   >
                     <FaFileInvoice className="w-6 h-6" />
                     <span>Download</span>
@@ -551,13 +603,12 @@ const handleInvoice = async () => {
             label="Status"
             value={
               <span
-                className={`${
-                  booking.status === "booked"
-                    ? "bg-yellow-500"
-                    : booking.status === "cancelled"
-                      ? "bg-red-500"
-                      : "bg-green-500"
-                } text-white px-2 py-1 rounded-md text-sm`}
+                className={`${booking.status === "booked"
+                  ? "bg-yellow-500"
+                  : booking.status === "cancelled"
+                    ? "bg-red-500"
+                    : "bg-green-500"
+                  } text-white px-2 py-1 rounded-md text-sm`}
               >
                 {booking.status.charAt(0).toUpperCase() +
                   booking.status.slice(1)}
@@ -565,6 +616,7 @@ const handleInvoice = async () => {
             }
           />
           <Field label="Booked By" value={booking.book_by_user} />
+          <Field label="Building-Floor-Unit" value={userLocation.buildingName + "-" + userLocation.floorName + "-" + userLocation.unitName} />
           <Field label="Scheduled Date" value={booking.booking_date} />
           <Field
             label="Booked Date"

@@ -1042,7 +1042,7 @@ const getAllowedFeatures = () => {
                   </NavLink>
                 )}
 
-                {feat.includes("contacts") && (
+                {feat.includes("konstruct_updates") && (
                   <NavLink
                     to={"/v1/konstruct_updates"}
                     className={({ isActive }) =>
