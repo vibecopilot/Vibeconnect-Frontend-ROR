@@ -299,9 +299,9 @@ function AssetDashboard() {
   };
 
   // ✅ ONE function, ONE API call — maps all keys from the response
-  const fetchAllCounts = async (startDate = null, endDate = null) => {
+  const fetchAllCounts = async (startDate = null, endDate = null, siteIds = selectedSites) => {
     try {
-      const res = await getAssetsDashboardSummary(startDate, endDate);
+      const res = await getAssetsDashboardSummary(startDate, endDate, siteIds);
       const d = res?.data || {};
 
       setCounts({
@@ -369,13 +369,13 @@ function AssetDashboard() {
   }, []);
   const handleSelectAll = () => setSelectedSites(selectedSites.length === siteData.length ? [] : siteData.map((s) => s.id));
   const handleSiteCheckbox = (id) => setSelectedSites((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
-  const applySelection = () => fetchAllCounts(fmtDate(activeStartDate), fmtDate(activeEndDate));
+  const applySelection = () => fetchAllCounts(fmtDate(activeStartDate), fmtDate(activeEndDate), selectedSites);
 
   /* downloads — shared helper */
   const mkDownload = (apiFn, filename, label) => async () => {
     const id = toast.loading("Downloading Please Wait");
     try {
-      const res = await apiFn(fmtDate(activeStartDate), fmtDate(activeEndDate));
+      const res = await apiFn(fmtDate(activeStartDate), fmtDate(activeEndDate), selectedSites);
       const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
       const a = document.createElement("a"); a.href = url; a.download = filename;
       document.body.appendChild(a); a.click(); a.remove(); window.URL.revokeObjectURL(url);
@@ -406,7 +406,7 @@ function AssetDashboard() {
     const allRecords = [];
     let page = 1;
     while (true) {
-      const res = await getSiteAssetsDashboard(countType, countType, page, fmtDate(activeStartDate), fmtDate(activeEndDate));
+      const res = await getSiteAssetsDashboard(countType, countType, page, fmtDate(activeStartDate), fmtDate(activeEndDate), selectedSites);
       const data = res?.data || {};
 
       // Shape (A): nested under countType key
@@ -629,7 +629,7 @@ function AssetDashboard() {
     setAssetDetailPopup((prev) => ({ ...prev, open: true, title, records: [], loading: true, page }));
     setActiveAssetFilter({ countType, countValue, title });
     try {
-      const res = await getSiteAssetsDashboard(countType, countValue, page, fmtDate(activeStartDate), fmtDate(activeEndDate));
+      const res = await getSiteAssetsDashboard(countType, countValue, page, fmtDate(activeStartDate), fmtDate(activeEndDate), selectedSites);
       const data = res?.data || {};
       const bucket = data[countType] || {};
       const records = Array.isArray(bucket.records) ? bucket.records : [];
