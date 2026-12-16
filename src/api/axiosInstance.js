@@ -51,9 +51,9 @@ axiosInstance.interceptors.request.use(
       }
     }
 
-    // 3. Inject site_id for public dashboard requests (if not already set)
+    // Use the active site only when the request does not specify multiple sites.
     const siteId = getActiveSiteId();
-    if (siteId && config.params && !config.params.site_id) {
+    if (siteId && config.params && !config.params.site_id && !config.params.site_ids) {
       config.params.site_id = siteId;
     }
 

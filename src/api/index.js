@@ -10853,30 +10853,33 @@ export const updateComment = async (forumId) =>
   });
 //////////////////////////////////////////////////////////////////
 
-export const downloadAsset = async (startDate, endDate) =>
+export const downloadAsset = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/site_assets/export.xlsx/`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       ...(startDate && { start_time: startDate }),
       ...(endDate && { end_time: endDate }),
     },
     responseType: "blob",
   });
 
-export const getBreakdownDownload = async (startDate, endDate) =>
+export const getBreakdownDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/site_assets/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[breakdown_eq]": 1,
       ...(startDate && { start_time: startDate }),
       ...(endDate && { end_time: endDate }),
     },
     responseType: "blob",
   });
-export const getAssetInDownload = async (startDate, endDate) =>
+export const getAssetInDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/site_assets/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[breakdown_eq]": false,
       ...(startDate && { start_time: startDate }),
       ...(endDate && { end_time: endDate }),
@@ -10921,10 +10924,11 @@ export const importAsset = (file, token) => {
     },
   });
 };
-export const getScheduledDownload = async (startDate, endDate) =>
+export const getScheduledDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/activities/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[checklist_ctype_eq]": "ppm",
       scheduled: true,
       ...(startDate && { start_time: startDate }),
@@ -10933,10 +10937,11 @@ export const getScheduledDownload = async (startDate, endDate) =>
     responseType: "blob",
   });
 
-export const getPPMOverDueDownload = async (startDate, endDate) =>
+export const getPPMOverDueDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/activities/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[checklist_ctype_eq]": "ppm",
       overdue: true,
       ...(startDate && { start_time: startDate }),
@@ -10945,10 +10950,11 @@ export const getPPMOverDueDownload = async (startDate, endDate) =>
     responseType: "blob",
   });
 
-export const getPPMPendingDownload = async (startDate, endDate) =>
+export const getPPMPendingDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/activities/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[checklist_ctype_eq]": "ppm",
       pending: true,
       ...(startDate && { start_date: startDate }),
@@ -10957,10 +10963,11 @@ export const getPPMPendingDownload = async (startDate, endDate) =>
     responseType: "blob",
   });
 
-export const getPPMcompleteDownload = async (startDate, endDate) =>
+export const getPPMcompleteDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/activities/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[checklist_ctype_eq]": "ppm",
       complete: true,
       ...(startDate && { start_time: startDate }),
@@ -10974,7 +10981,8 @@ export const getSiteAssetsDashboard = (
   countValue,
   record_page = 1,
   startDate,
-  endDate
+  endDate,
+  siteIds = []
 ) => {
   return axiosInstance.get("/site_assets/site_assets_dashboard.json", {
     params: {
@@ -10984,17 +10992,19 @@ export const getSiteAssetsDashboard = (
       record_page,
       start_date: startDate,
       end_date: endDate,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
     },
   });
 };
 
 /** Summary call — no count_type/count_value, just dates → flat counts object */
-export const getAssetsDashboardSummary = (startDate, endDate) => {
+export const getAssetsDashboardSummary = (startDate, endDate, siteIds = []) => {
   return axiosInstance.get("/site_assets/site_assets_dashboard.json", {
     params: {
       token,
       ...(startDate && { start_date: startDate }),
       ...(endDate && { end_date: endDate }),
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
     },
   });
 };
@@ -11078,10 +11088,11 @@ export const getPPMCompleteCount = async (ids, startDate, endDate) =>
     },
   });
 
-export const getRoutineScheduledDownload = async (startDate, endDate) =>
+export const getRoutineScheduledDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/activities/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[checklist_ctype_eq]": "routine",
       scheduled: true,
       ...(startDate && { start_date: startDate }),
@@ -11090,10 +11101,11 @@ export const getRoutineScheduledDownload = async (startDate, endDate) =>
     responseType: "blob",
   });
 
-export const getRoutineOverdueDownload = async (startDate, endDate) =>
+export const getRoutineOverdueDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/activities/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[checklist_ctype_eq]": "routine",
       overdue: true,
       ...(startDate && { start_date: startDate }),
@@ -11101,10 +11113,11 @@ export const getRoutineOverdueDownload = async (startDate, endDate) =>
     },
     responseType: "blob",
   });
-export const getRoutineCompleteDownload = async (startDate, endDate) =>
+export const getRoutineCompleteDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/activities/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[checklist_ctype_eq]": "routine",
       complete: true,
       ...(startDate && { start_date: startDate }),
@@ -11113,10 +11126,11 @@ export const getRoutineCompleteDownload = async (startDate, endDate) =>
     responseType: "blob",
   });
 
-export const getRoutinePendingDownload = async (startDate, endDate) =>
+export const getRoutinePendingDownload = async (startDate, endDate, siteIds = []) =>
   axiosInstance.get(`/activities/export.xlsx`, {
     params: {
       token: token,
+      ...(siteIds.length > 0 && { site_ids: siteIds.join(",") }),
       "q[checklist_ctype_eq]": "routine",
       pending: true,
       ...(startDate && { start_date: startDate }),
