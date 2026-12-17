@@ -74,8 +74,22 @@ const DetailsEdit = () => {
 
     return Array.isArray(categories) ? categories : [];
   };
+const IssueTypeLabelSiteIds = [ "74", "78", "77", "85", "86", "87", "88", "89", "90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "100", "101", "102", "103",];
+const siteID = getItemInLocalStorage("SITEID");
+const showExtendedIssueTypes = IssueTypeLabelSiteIds.includes(String(siteID));
 
-
+const normalizeIssueType = (value) => {
+  const map = {
+    request: "Request",
+    "service request": "Request",
+    complaint: "Complaint",
+    suggestion: "Suggestion",
+    enquiry: "Enquiry",
+    escalation: "Escalation",
+    esclation: "Escalation",
+  };
+  return map[String(value || "").trim().toLowerCase()] || value || "";
+};
   useEffect(() => {
     const fetchDetails = async () => {
       try {
@@ -112,7 +126,7 @@ const DetailsEdit = () => {
           // status: response.data.status,
           // category_type_id: response.data.category_type_id,
           // sub_category_id: response.data.sub_category_id,
-          issue_type: response.data.issue_type,
+issue_type: normalizeIssueType(response.data.issue_type),
           root_cause: response.data.root_cause,
           impact: response.data.impact,
           proactive_reactive: response.data.proactive_reactive,
@@ -383,23 +397,42 @@ const DetailsEdit = () => {
 
 
     // { title: "Current Issue Type  :", description: ticketinfo.issue_type },
-    {
-      title: "Issue Type :",
-      description: (
-        <select
-          name="issue_type"
-          value={formData.issue_type || ""}
-          onChange={(e) =>
-            setFormData({ ...formData, issue_type: e.target.value })
-          }
-          className="border p-1 px-4 max-w-40 w-40 border-gray-400 rounded-md"
-        >
+   {
+  title: "Issue Type :",
+  description: (
+    <select
+      name="issue_type"
+      value={formData.issue_type || ""}
+      onChange={(e) =>
+        setFormData({ ...formData, issue_type: e.target.value })
+      }
+      className="border p-1 px-4 max-w-40 w-40 border-gray-400 rounded-md"
+    >
+      <option value="">Select Issue Type</option>
+      <option value="Complaint">Complaint</option>
+      <option value="Suggestion">Suggestion</option>
+
+      {showExtendedIssueTypes ? (
+        <>
+          <option value="Service Request">Service Request</option>
+          <option value="Enquiry">Enquiry</option>
+          <option value="Escalation">Escalation</option>
+        </>
+      ) : (
+        <>
           <option value="Request">Request</option>
-          <option value="Complaint">Complaint</option>
-          <option value="Suggestion">Suggestion</option>
-        </select>
-      ),
-    },
+          {/* Keep a saved extended value visible so it isn't silently lost */}
+          {formData.issue_type === "enquiry" && (
+            <option value="enquiry">Enquiry</option>
+          )}
+          {formData.issue_type === "esclation" && (
+            <option value="esclation">Escalation</option>
+          )}
+        </>
+      )}
+    </select>
+  ),
+},
     // { title: " Current Priority :", description: ticketinfo.priority },
     {
       title: "Priority :",
