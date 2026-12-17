@@ -74,10 +74,9 @@ const CreateTicket = () => {
   const userName = localStorage.getItem("Name");
 
   const siteID = getItemInLocalStorage("SITEID");
-  // setSelectedSiteId(siteID)
-
+  const IssueTypeLabelSiteIds = ["74", "78", "77", "85", "86", "87", "88", "89", "90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "100", "101", "102", "103"];
+  const showExtendedIssueTypes = IssueTypeLabelSiteIds.includes(String(siteID));
   const building = getItemInLocalStorage("Building");
-  // console.log("BB", building);
 
   useEffect(() => {
     const fetchIssueTypes = async () => {
@@ -603,10 +602,20 @@ const CreateTicket = () => {
                     }
                     className="border p-1 px-4 max-w-44 w-44 border-gray-500 rounded-md "
                   >
+
                     <option value="">Select Issue Type</option>
                     <option value="Complaint">Complaint</option>
                     <option value="Suggestion">Suggestion</option>
-                    <option value="Request">Request</option>
+
+                    {showExtendedIssueTypes ? (
+                      <>
+                        <option value="Service Request">Service Request</option>
+                        <option value="Enquiry">Enquiry</option>
+                        <option value="Escalation">Escalation</option>
+                      </>
+                    ) : (
+                      <option value="Request">Request</option>
+                    )}
                   </select>
                 </div>
                 {/* <div className="grid grid-cols-2  items-center w-full">

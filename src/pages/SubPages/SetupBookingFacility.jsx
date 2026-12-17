@@ -16,6 +16,7 @@ import {
 } from "../../api";
 
 import { getItemInLocalStorage } from "../../utils/localStorage";
+import toast from "react-hot-toast";
 
 const SetupBookingFacility = () => {
   const themeColor = useSelector((state) => state.theme.color);
@@ -40,19 +41,23 @@ const SetupBookingFacility = () => {
     const fetchFacilities = async () => {
       try {
         const res = await getFacitilitySetup(activeSiteId);
-
         const mappedData = (res?.data?.amenities || []).map((item) => ({
           id: item.id,
           site_name: item.site_id || "-",
           fac_name: item.fac_name || "-",
           fac_type: item.fac_type || "-",
+          active: item.active ?? false,
+          status: item.status || "-",
+          min_people: item.min_people ?? "-",
+          max_people: item.max_people ?? "-",
+          gst: item.gst || "-",
+          sub_facilities: item.sub_facilities || [],
           bookBefore: item.book_before?.[0] || "-",
           cancelBefore: item.cancel_before?.[0] || "-",
           advBooking: item.advance_booking?.[0] || "-",
           created_at: item.created_at
             ? new Date(item.created_at).toLocaleString()
             : "-",
-          status: item.status || "-",
         }));
 
         const sortedData = mappedData.sort(
@@ -99,13 +104,12 @@ const SetupBookingFacility = () => {
       );
     });
   }, [debouncedSearch, setupData]);
-
   // ✅ Table Columns
   const setupColumn = [
     {
       name: "Action",
       cell: (row) => (
-        <div className="flex items-center gap-3 px-2 py-2">
+        <div className="flex items-center gap-3 py-2">
           <Link to={`/setup/facility-details/${row.id}`}>
             <BsEye size={16} />
           </Link>
@@ -116,20 +120,22 @@ const SetupBookingFacility = () => {
         </div>
       ),
       sortable: false,
-      width: "120px",
+      width: "80px",
     },
 
-    {
-      name: "Site",
-      selector: (row) => row.site_name,
-      sortable: true,
-      wrap: true,
-    },
+    // {
+    //   name: "Site",
+    //   selector: (row) => row.site_name,
+    //   sortable: true,
+    //   wrap: true,
+    //   width: "100px",
+    // },
 
     {
       name: "ID",
       selector: (row) => row.id,
       sortable: true,
+      width: "100px"
     },
 
     {
@@ -144,6 +150,66 @@ const SetupBookingFacility = () => {
       selector: (row) => row.fac_type,
       sortable: true,
       wrap: true,
+      width: "120px"
+    },
+
+
+    {
+      name: "Sub Facilities",
+      selector: (row) =>
+        row.sub_facilities?.length
+          ? row.sub_facilities.map((item) => item.name).join(", ")
+          : "-",
+      sortable: true,
+      wrap: true,
+      width: "180px"
+    },
+
+    {
+      name: "Max Persons",
+      selector: (row) => row.min_people || '-',
+      sortable: true,
+      wrap: true,
+      width: "120px"
+    },
+
+    {
+      name: "Min Persons",
+      selector: (row) => row.max_people || '-',
+      sortable: true,
+      wrap: true,
+      width: "120px"
+    },
+
+    {
+      name: "GST",
+      selector: (row) => row.gst || '-',
+      sortable: true,
+      wrap: true,
+      width: "100px"
+    },
+    {
+      name: "Status",
+      center: true,
+      cell: (row) => {
+        const isActive = row.active === true;
+
+        return (
+          <button
+            type="button"
+            disabled
+            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-300 ${isActive ? "bg-green-500" : "bg-red-500"
+              }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-300 ${isActive ? "translate-x-4" : "translate-x-0.5"
+                }`}
+            />
+          </button>
+        );
+      },
+      sortable: true,
+      width: "100px",
     },
 
     {
@@ -209,8 +275,6 @@ const SetupBookingFacility = () => {
         <SiteHeader
           onSiteChange={(id) => {
             setActiveSiteId(id);
-
-            // reset search on site change
             setSearchText("");
             setDebouncedSearch("");
           }}
@@ -221,8 +285,8 @@ const SetupBookingFacility = () => {
           <div className="sm:flex grid grid-cols-2 sm:flex-row gap-5 font-medium p-2 sm:rounded-full rounded-md opacity-90 bg-gray-200">
             <h2
               className={`p-1 ${page === "facility"
-                  ? "bg-white text-blue-500 shadow-custom-all-sides"
-                  : ""
+                ? "bg-white text-blue-500 shadow-custom-all-sides"
+                : ""
                 } rounded-full px-4 cursor-pointer text-center transition-all duration-300 ease-linear`}
               onClick={() => setPage("facility")}
             >
@@ -231,8 +295,8 @@ const SetupBookingFacility = () => {
 
             <h2
               className={`p-1 ${page === "seatBooking"
-                  ? "bg-white text-blue-500 shadow-custom-all-sides"
-                  : ""
+                ? "bg-white text-blue-500 shadow-custom-all-sides"
+                : ""
                 } rounded-full px-4 cursor-pointer text-center transition-all duration-300 ease-linear`}
               onClick={() => setPage("seatBooking")}
             >
