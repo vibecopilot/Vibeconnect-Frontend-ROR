@@ -49,6 +49,14 @@ const EditEvent = () => {
   const handleChange = (e) => {
     setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
   };
+  const stripHtmlTags = (html = "") => {
+  const tempElement = document.createElement("div");
+  tempElement.innerHTML = html;
+
+  return (tempElement.textContent || tempElement.innerText || "")
+    .replace(/\s+/g, " ")
+    .trim();
+};
 
   const fetchUsers = async () => {
     try {
@@ -100,7 +108,7 @@ const EditEvent = () => {
       setFormData((prev) => ({
         ...prev,
         event_name: response?.event_name || "",
-        description: response?.discription || response?.description || "",
+        description: stripHtmlTags(response?.discription || response?.description || ""),
         end_date_time: response?.end_date_time ? new Date(response.end_date_time) : null,
         start_date_time: response?.start_date_time ? new Date(response.start_date_time) : null,
         venue: response?.venue || "",

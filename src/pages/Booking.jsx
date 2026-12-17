@@ -586,7 +586,7 @@ import ExportBookingModal from "../containers/modals/ExportBookingsModal";
 import { Link, useLocation } from "react-router-dom";
 import Table from "../components/table/Table";
 import { BsEye } from "react-icons/bs";
-import { getAmenitiesBooking, getFacitilitySetup } from "../api";
+import { getAmenitiesBooking, getFacitilitySetup, getSetupUsersById } from "../api";
 import { FaCalendarAlt } from "react-icons/fa";
 import SiteHeader from "../components/SiteHeader";
 import { getItemInLocalStorage } from "../utils/localStorage";
@@ -608,9 +608,6 @@ const Booking = () => {
     () => getItemInLocalStorage("SITEID")
   );
 
-  // Bookings — reload on page / search / site change. The table renders as
-  // soon as these arrive; facility name + slot time fill in from the
-  // separately-loaded facility list below.
   const loadBookings = async (pageNumber = page, search = searchText) => {
     try {
       setLoading(true);
@@ -620,10 +617,70 @@ const Booking = () => {
         pageNumber,
         perPage,
         activeSiteId || 47,
-        search,
+        search
       );
-      setBookings(response.data.amenity_bookings || []);
-      setTotalRows(response.data.total_count || 0);
+
+      const bookingList = response?.data?.amenity_bookings || [];
+
+      // Fetch user details for each unique booked user
+      const uniqueUserIds = [
+        ...new Set(
+          bookingList
+            .map((booking) => booking.user_id)
+            .filter(Boolean)
+        ),
+      ];
+
+      const userDetailsMap = {};
+
+      await Promise.all(
+        uniqueUserIds.map(async (userId) => {
+          try {
+            const userResponse = await getSetupUsersById(userId);
+
+            const responseData = userResponse?.data ?? userResponse;
+
+            const userData =
+              responseData?.user ||
+              responseData?.data?.user ||
+              responseData?.data ||
+              responseData;
+
+            userDetailsMap[userId] = userData;
+          } catch (error) {
+            console.error(`Failed to fetch user ${userId}:`, error);
+            userDetailsMap[userId] = null;
+          }
+        })
+      );
+
+      // Add user location to every booking
+      const enrichedBookings = bookingList.map((booking) => {
+        const userData = userDetailsMap[booking.user_id];
+
+        const userSite = userData?.user_sites?.find(
+          (site) =>
+            Number(site.site_id) === Number(booking.site_id)
+        );
+
+        return {
+          ...booking,
+
+          building_floor_unit:
+            [
+              userData?.building?.name,
+              userData?.floor?.name,
+              userData?.unit?.name || userData?.unit_name,
+            ]
+              .filter(Boolean)
+              .join("-") ||
+            userData?.full_unit_name ||
+            "-",
+        };
+      });
+
+      setBookings(enrichedBookings);
+      setTotalRows(response?.data?.total_count || 0);
     } catch (err) {
       console.error("Error fetching bookings:", err);
       setError(`Failed to fetch bookings: ${err.message || err}`);
@@ -690,16 +747,16 @@ const Booking = () => {
         </div>
       ),
       sortable: false,
+      width: "80px"
     },
-    { name: "ID", selector: (row) => row.id, sortable: true },
-    { name: "Facility Name", selector: (row) => row.fac_name, sortable: true },
-        { name: "Sub Facility Name", selector: (row) => row.sub_facility?.name || "-", sortable: true  },
-
-    { name: "Facility Type", selector: (row) => row.fac_type, sortable: true },
-    { name: "Total Amount", selector: (row) => row.amount || "NA", sortable: true },
-    { name: "Payment Status", selector: (row) => row.status || "NA", sortable: true },
-    { name: "Payment Method", selector: (row) => row?.payment?.payment_method || "NA", sortable: true },
+    { name: "ID", selector: (row) => row.id, sortable: true, width: "80px" },
     { name: "Booked By", selector: (row) => row?.book_by_user || "User Not Set!", sortable: true },
+    {
+      name: "Building-Floor-Unit",
+      selector: (row) => row.building_floor_unit || "-",
+      sortable: true,
+      width: "180px",
+    },
     {
       name: "Booked On",
       selector: (row) => {
@@ -707,6 +764,7 @@ const Booking = () => {
         return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
       },
       sortable: true,
+      width: "130px"
     },
     {
       name: "Scheduled On",
@@ -715,11 +773,18 @@ const Booking = () => {
         return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
       },
       sortable: true,
+      width: "130px"
     },
-    { name: "Scheduled Time", selector: (row) => row.slot_time || "N/A", sortable: true },
+    { name: "Scheduled Time", selector: (row) => row.slot_time || "-", sortable: true, width: "130px" },
+    { name: "Payment Status", selector: (row) => row.status || "-", sortable: true, width: "130px" },
+    { name: "Payment Method", selector: (row) => row?.payment?.payment_method || "-", sortable: true, width: "130px" },
+    { name: "Booking Status", selector: (row) => row.status || "-", sortable: true, width: "130px" },
+    { name: "Facility Name", selector: (row) => row.fac_name, sortable: true },
+    { name: "Sub Facility Name", selector: (row) => row.sub_facility?.name || "-", sortable: true, width: "130px" },
+    { name: "Facility Type", selector: (row) => row.fac_type, sortable: true, width: "130px" },
+    { name: "Total Amount", selector: (row) => row.amount || "-", sortable: true, width: "130px" },
     { name: "Description", selector: (row) => row.description, sortable: true },
     { name: "Terms", selector: (row) => row.terms, sortable: true },
-    { name: "Booking Status", selector: (row) => row.status || "N/A", sortable: true },
   ];
 
   return (

@@ -89,7 +89,7 @@ const Table = ({
         paginationTotalRows={pagination ? totalRows : 0}
         paginationDefaultPage={pagination ? currentPage : 1}
         paginationPerPage={pagination ? rowsPerPage : 10}
-        paginationRowsPerPageOptions={pagination ? [10, 15] : []}
+        paginationRowsPerPageOptions={pagination ? [10, 15,20,25,30] : []}
         fixedHeader
         selectableRowsHighlight
         selectableRows={selectableRow}

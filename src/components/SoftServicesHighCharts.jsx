@@ -441,6 +441,7 @@ const SoftServiceHighCharts = () => {
   const [tempToDate, setTempToDate] = useState("");
   const fromDateRef = useRef("");
   const toDateRef = useRef("");
+  const [loading, setLoading] = useState(true);
   useEffect(() => { fromDateRef.current = fromDate; }, [fromDate]);
   useEffect(() => { toDateRef.current = toDate; }, [toDate]);
   const isDateFilterActive = Boolean(fromDate && toDate);
@@ -499,21 +500,35 @@ const SoftServiceHighCharts = () => {
   /* ── fetch dashboard summary ── */
   useEffect(() => {
     const fetchInfo = async () => {
+      setLoading(true);
+
       try {
         const rangeFrom = formatDateForApi(fromDate);
         const rangeTo = formatDateForApi(toDate);
+
         const resp = await getServicesTaskList(rangeFrom, rangeTo);
+
         const d = resp?.data || {};
+
         setByStatus(d.by_task_status || {});
         setByBuilding(d.by_building || {});
         setByFloor(d.by_floor || {});
         setByAssignedUser(d.by_assigned_user || {});
       } catch (e) {
-        console.log("Error fetching soft service info:", e);
+        console.error("Error fetching soft service info:", e);
+
+        setByStatus({});
+        setByBuilding({});
+        setByFloor({});
+        setByAssignedUser({});
+
+        toast.error("Failed to load soft services data");
+      } finally {
+        setLoading(false);
       }
     };
+
     fetchInfo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromDate, toDate]);
 
   /* ── generic drill-down fetcher ── */
@@ -763,6 +778,40 @@ const SoftServiceHighCharts = () => {
     </div>
   );
 
+ const NoDataFound = ({ title }) => (
+  <div className="h-[280px] sm:h-[320px] flex flex-col items-center justify-center text-center px-4">
+    <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+      <svg
+        className="w-7 h-7 text-gray-400"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        viewBox="0 0 24 24"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M3 3v18h18M7 14l4-4 4 4 5-6"
+        />
+      </svg>
+    </div>
+
+    <h3 className="text-sm font-semibold text-gray-800">
+      No Data Available
+    </h3>
+
+    <p className="text-xs text-gray-500 mt-2 max-w-[260px] leading-5">
+      {isDateFilterActive
+        ? `There are no ${title.toLowerCase()} records for the selected date range (${fromDate} to ${toDate}).`
+        : `No ${title.toLowerCase()} records are currently available.`}
+    </p>
+
+    <span className="mt-3 text-[11px] font-medium text-gray-400">
+      Please try another date range.
+    </span>
+  </div>
+);
+
   const statusTrend = calcTrendFromTotals(byStatus);
   const buildingTrend = calcTrendFromTotals(byBuilding);
   const floorTrend = calcTrendFromTotals(byFloor);
@@ -852,12 +901,14 @@ const SoftServiceHighCharts = () => {
           setChartType={setStatusType}
           includeBar={false}
         >
-          {byStatus && Object.keys(byStatus).length ? (
+          {loading ? (
+            <Loading />
+          ) : Object.keys(byStatus).length > 0 ? (
             <div ref={statusChartRef} className="min-w-[280px]">
               <HighchartsReact highcharts={Highcharts} options={statusOptions} />
             </div>
           ) : (
-            <Loading />
+<NoDataFound title="Task Status" />
           )}
         </ChartCard>
 
@@ -872,12 +923,14 @@ const SoftServiceHighCharts = () => {
           setChartType={setBuildingType}
           includeBar={true}
         >
-          {byBuilding && Object.keys(byBuilding).length ? (
+          {loading ? (
+            <Loading />
+          ) : Object.keys(byBuilding).length > 0 ? (
             <div ref={buildingChartRef} className="min-w-[280px]">
               <HighchartsReact highcharts={Highcharts} options={buildingOptions} />
             </div>
           ) : (
-            <Loading />
+            <NoDataFound title="Building" />
           )}
         </ChartCard>
 
@@ -892,12 +945,14 @@ const SoftServiceHighCharts = () => {
           setChartType={setFloorType}
           includeBar={true}
         >
-          {byFloor && Object.keys(byFloor).length ? (
+          {loading ? (
+            <Loading />
+          ) : Object.keys(byFloor).length > 0 ? (
             <div ref={floorChartRef} className="min-w-[280px]">
               <HighchartsReact highcharts={Highcharts} options={floorOptions} />
             </div>
           ) : (
-            <Loading />
+            <NoDataFound title="Floor"/>
           )}
         </ChartCard>
       </div>
@@ -916,12 +971,14 @@ const SoftServiceHighCharts = () => {
           setChartType={setUnitType}
           includeBar={false}
         >
-          {byAssignedUser && Object.keys(byAssignedUser).length ? (
+          {loading ? (
+            <Loading />
+          ) : Object.keys(byAssignedUser).length > 0 ? (
             <div ref={unitChartRef} className="min-w-[280px]">
               <HighchartsReact highcharts={Highcharts} options={unitOptions} />
             </div>
           ) : (
-            <Loading />
+            <NoDataFound title="Assigned User"/>
           )}
         </ChartCard>
       </div>

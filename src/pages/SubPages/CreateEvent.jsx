@@ -144,9 +144,8 @@ const CreateEvent = () => {
 
         const usersFormatted = activeUsers.map((user) => ({
           value: user.id,
-          label: `${user.firstname || ""} ${
-            user.lastname || ""
-          }`.trim(),
+          label: `${user.firstname || ""} ${user.lastname || ""
+            }`.trim(),
         }));
 
         setUsers(usersFormatted);
@@ -187,17 +186,17 @@ const CreateEvent = () => {
 
       const residentType = String(
         site?.resident_type ??
-          site?.residentType ??
-          site?.resident_status ??
-          site?.residentStatus ??
-          site?.relation ??
-          site?.user_type ??
-          site?.userType ??
-          site?.member_type ??
-          site?.memberType ??
-          site?.occupancy_type ??
-          site?.occupancyType ??
-          ""
+        site?.residentType ??
+        site?.resident_status ??
+        site?.residentStatus ??
+        site?.relation ??
+        site?.user_type ??
+        site?.userType ??
+        site?.member_type ??
+        site?.memberType ??
+        site?.occupancy_type ??
+        site?.occupancyType ??
+        ""
       )
         .toLowerCase()
         .trim();
@@ -337,18 +336,18 @@ const CreateEvent = () => {
       (filter) =>
         filter.type === option.type &&
         String(filter.value) ===
-          String(option.value)
+        String(option.value)
     );
 
     const nextFilters = alreadySelected
       ? selectedFilters.filter(
-          (filter) =>
-            !(
-              filter.type === option.type &&
-              String(filter.value) ===
-                String(option.value)
-            )
-        )
+        (filter) =>
+          !(
+            filter.type === option.type &&
+            String(filter.value) ===
+            String(option.value)
+          )
+      )
       : [...selectedFilters, option];
 
     setSelectedFilters(nextFilters);
@@ -364,7 +363,7 @@ const CreateEvent = () => {
         !(
           filter.type === option.type &&
           String(filter.value) ===
-            String(option.value)
+          String(option.value)
         )
     );
 
@@ -900,11 +899,10 @@ const CreateEvent = () => {
                   ].map((tab) => (
                     <h2
                       key={tab}
-                      className={`p-1 ${
-                        share === tab
+                      className={`p-1 ${share === tab
                           ? "bg-black text-white"
                           : ""
-                      } rounded-full px-6 cursor-pointer border-2 border-black capitalize`}
+                        } rounded-full px-6 cursor-pointer border-2 border-black capitalize`}
                       onClick={() =>
                         setShareTab(tab)
                       }
@@ -912,8 +910,8 @@ const CreateEvent = () => {
                       {tab === "all"
                         ? "All"
                         : tab === "individual"
-                        ? "Individuals"
-                        : "Groups"}
+                          ? "Individuals"
+                          : "Groups"}
                     </h2>
                   ))}
 
@@ -955,7 +953,7 @@ const CreateEvent = () => {
                           </button>
 
                           {selectedFilters.length ===
-                          0 ? (
+                            0 ? (
                             <span className="text-gray-400 px-2">
                               Filter
                             </span>
@@ -1002,10 +1000,8 @@ const CreateEvent = () => {
 
                         {showFilterMenu && (
                           <div
-                            className="absolute z-50 left-0 top-full mt-1 w-full max-w-[520px] bg-white border border-gray-300 rounded-md shadow-lg"
-                            onClick={(e) =>
-                              e.stopPropagation()
-                            }
+                            className="absolute z-[9999] left-0 top-full mt-1 w-full max-w-[520px] bg-white border border-gray-300 rounded-md shadow-lg"
+                            onClick={(e) => e.stopPropagation()}
                           >
 
                             {/* SEARCH */}
@@ -1035,8 +1031,13 @@ const CreateEvent = () => {
 
                             </div>
 
-                            <div className="max-h-[420px] overflow-y-auto">
-
+                            <div
+                              className="h-[280px] overflow-y-scroll"
+                              style={{
+                                scrollbarWidth: "thin",
+                                scrollbarColor: "#9ca3af #f3f4f6",
+                              }}
+                            >
                               {/* RESIDENT FILTERS */}
 
                               {FILTER_OPTIONS
@@ -1053,9 +1054,9 @@ const CreateEvent = () => {
                                     selectedFilters.some(
                                       (filter) =>
                                         filter.type ===
-                                          option.type &&
+                                        option.type &&
                                         filter.value ===
-                                          option.value
+                                        option.value
                                     );
 
                                   return (
@@ -1067,11 +1068,10 @@ const CreateEvent = () => {
                                           option
                                         )
                                       }
-                                      className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${
-                                        selected
+                                      className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${selected
                                           ? "bg-gray-50"
                                           : ""
-                                      }`}
+                                        }`}
                                     >
 
                                       <span
@@ -1120,13 +1120,13 @@ const CreateEvent = () => {
                                     selectedFilters.some(
                                       (filter) =>
                                         filter.type ===
-                                          "tower" &&
+                                        "tower" &&
                                         Number(
                                           filter.value
                                         ) ===
-                                          Number(
-                                            unit.id
-                                          )
+                                        Number(
+                                          unit.id
+                                        )
                                     );
 
                                   return (
@@ -1138,11 +1138,10 @@ const CreateEvent = () => {
                                           towerOption
                                         )
                                       }
-                                      className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${
-                                        selected
+                                      className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${selected
                                           ? "bg-gray-50"
                                           : ""
-                                      }`}
+                                        }`}
                                     >
 
                                       <span className="w-3 h-3 rounded-full bg-lime-400" />
@@ -1230,7 +1229,7 @@ const CreateEvent = () => {
                                 }{" "}
                                 member
                                 {filteredMembers.length ===
-                                1
+                                  1
                                   ? ""
                                   : "s"}{" "}
                                 found
