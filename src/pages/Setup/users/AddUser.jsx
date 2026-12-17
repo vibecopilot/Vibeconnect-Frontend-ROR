@@ -205,12 +205,19 @@ const AddUser = () => {
       return toast.error("Please select Tower, Floor & Unit");
     }
 
+    const userType = (formData.userType || "user").toLowerCase();
+
+    const userStatus =
+      userType === "user" && formData.status === "pending"
+        ? false
+        : true;
+
     const isAdmin = [
       "pms_admin",
       "security_guard",
       "employee",
       "pms_technician",
-    ].includes(formData.userType?.toLowerCase());
+    ].includes(userType);
 
     const livesHereValue =
       formData.lives_here === "true" ||
@@ -227,7 +234,7 @@ const AddUser = () => {
       mobile: formData.mobile,
       user_type: formData.userType || "user",
       active: true,
-      user_status: true,
+      user_status: userStatus,
       is_admin_approved: isAdmin ? true : null,
       birth_date: formData.birth_date,
       anniversary: formData.anniversary,

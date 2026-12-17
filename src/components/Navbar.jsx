@@ -94,19 +94,19 @@ const Navbar = () => {
   const themeColor = useSelector((state) => state.theme.color);
   const fontSize = useSelector((state) => state.fontSize);
 
- const handleMouseEnter = () => {
-  if (!isLocked) setOpen(true);
-};
+  const handleMouseEnter = () => {
+    if (!isLocked) setOpen(true);
+  };
 
-const handleMouseLeave = () => {
-  if (!isLocked) setOpen(false);
-};
+  const handleMouseLeave = () => {
+    if (!isLocked) setOpen(false);
+  };
 
-const handleToggleLock = () => {
-  const newLockedState = !isLocked;
-  setIsLocked(newLockedState);
-  setOpen(newLockedState);
-};
+  const handleToggleLock = () => {
+    const newLockedState = !isLocked;
+    setIsLocked(newLockedState);
+    setOpen(newLockedState);
+  };
 
   const presentStatus = true;
   const currentTime = new Date().getHours();
@@ -117,61 +117,61 @@ const handleToggleLock = () => {
     getAllowedFeatures();
   }, []);
 
-  
-useEffect(() => {
-  const syncLocalStorage = () => {
-    setSiteIdState(getItemInLocalStorage("SITEID"));
-    setUserEmail(getItemInLocalStorage("USEREMAIL") || "");
 
-    // Read the newly selected site's features
-    const storedFeatures = getItemInLocalStorage("FEATURES");
+  useEffect(() => {
+    const syncLocalStorage = () => {
+      setSiteIdState(getItemInLocalStorage("SITEID"));
+      setUserEmail(getItemInLocalStorage("USEREMAIL") || "");
 
-    setFeat(
-      Array.isArray(storedFeatures)
-        ? storedFeatures.map((feature) => feature.feature_name)
-        : []
-    );
-  };
+      // Read the newly selected site's features
+      const storedFeatures = getItemInLocalStorage("FEATURES");
 
-  // Initial load
-  syncLocalStorage();
-
-  // Listen for site changes
-  const handleSiteChange = (event) => {
-    const newFeatures = event?.detail?.features;
-
-    setSiteIdState(
-      event?.detail?.siteId ?? getItemInLocalStorage("SITEID")
-    );
-
-    setUserEmail(getItemInLocalStorage("USEREMAIL") || "");
-
-    if (Array.isArray(newFeatures)) {
       setFeat(
-        newFeatures.map((feature) => feature.feature_name)
+        Array.isArray(storedFeatures)
+          ? storedFeatures.map((feature) => feature.feature_name)
+          : []
       );
-    } else {
-      syncLocalStorage();
-    }
-  };
+    };
 
-  const handleStorage = (event) => {
-    if (
-      !event ||
-      ["SITEID", "USEREMAIL", "FEATURES"].includes(event.key)
-    ) {
-      syncLocalStorage();
-    }
-  };
+    // Initial load
+    syncLocalStorage();
 
-  window.addEventListener("storage", handleStorage);
-  window.addEventListener("site-change", handleSiteChange);
+    // Listen for site changes
+    const handleSiteChange = (event) => {
+      const newFeatures = event?.detail?.features;
 
-  return () => {
-    window.removeEventListener("storage", handleStorage);
-    window.removeEventListener("site-change", handleSiteChange);
-  };
-}, []);
+      setSiteIdState(
+        event?.detail?.siteId ?? getItemInLocalStorage("SITEID")
+      );
+
+      setUserEmail(getItemInLocalStorage("USEREMAIL") || "");
+
+      if (Array.isArray(newFeatures)) {
+        setFeat(
+          newFeatures.map((feature) => feature.feature_name)
+        );
+      } else {
+        syncLocalStorage();
+      }
+    };
+
+    const handleStorage = (event) => {
+      if (
+        !event ||
+        ["SITEID", "USEREMAIL", "FEATURES"].includes(event.key)
+      ) {
+        syncLocalStorage();
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("site-change", handleSiteChange);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("site-change", handleSiteChange);
+    };
+  }, []);
 
 
   const handleLogout = () => {
@@ -210,28 +210,37 @@ useEffect(() => {
     "nikhil.navalkar@hiparks.com",
     "prashant.govekar@hiparks.com",
   ];
-  const groupedDashboardSiteIds = ["74", "78"];
+  const groupedDashboardSiteIds = ["74", "78", "77", "85", "86", "87", "88", "89", "90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "100", "101", "102", "103"];
   const groupedDashboardUserIds = ["1960", "1666", "1859", "1807"];
 
+  const isManagementSite = groupedDashboardSiteIds.includes(String(siteIdState));
+
   const showGroupedDashboard =
-    groupedDashboardSiteIds.includes(String(siteIdState)) ||
+    isManagementSite ||
     groupedDashboardUserIds.includes(String(userID)) ||
     groupedDashboardEmails.includes(String(userEmail).toLowerCase());
 
+  const groupedDashboardLabel = isManagementSite ? "Management Dashboard" : "Grouped Dashboard";
+
+  const dashboardLabel = isManagementSite ? "Site Dashboard" : "Dashboard";
+
+  const serviceDeskLabel = isManagementSite ? "Complaint Management" : "Service Desk";
+
+  const passesLabel = isManagementSite ? "Visitor Management" : "Passes";
+
   const showAssetDashboard = feat.includes("asset_dashboard");
 
- 
-const getAllowedFeatures = () => {
-  const storedFeatures = getItemInLocalStorage("FEATURES");
+  const getAllowedFeatures = () => {
+    const storedFeatures = getItemInLocalStorage("FEATURES");
 
-  if (Array.isArray(storedFeatures)) {
-    setFeat(
-      storedFeatures.map((feature) => feature.feature_name)
-    );
-  } else {
-    setFeat([]);
-  }
-};
+    if (Array.isArray(storedFeatures)) {
+      setFeat(
+        storedFeatures.map((feature) => feature.feature_name)
+      );
+    } else {
+      setFeat([]);
+    }
+  };
 
 
   const firstName = getItemInLocalStorage("Name");
@@ -249,9 +258,8 @@ const getAllowedFeatures = () => {
         onMouseLeave={handleMouseLeave}
       >
         <div
-          className={`py-2 flex items-center gap-2 ${
-            open ? "justify-between" : "justify-center"
-          }`}
+          className={`py-2 flex items-center gap-2 ${open ? "justify-between" : "justify-center"
+            }`}
         >
           <div
             className={
@@ -259,20 +267,19 @@ const getAllowedFeatures = () => {
             }
           >
             <CompanyLogo
-              className={`${
-                open ? "max-h-16 max-w-36" : "max-h-9 max-w-12"
-              } h-auto w-auto object-contain bg-white rounded p-0 shrink-0`}
+              className={`${open ? "max-h-16 max-w-36" : "max-h-9 max-w-12"
+                } h-auto w-auto object-contain bg-white rounded p-0 shrink-0`}
               showName={open}
               stacked={open}
               nameClassName="text-white text-sm font-semibold text-center truncate"
             />
           </div>
-        <HiMenuAlt3
-  size={26}
-  className="cursor-pointer"
-  onClick={handleToggleLock}
-  title={isLocked ? "Unlock Navbar" : "Lock Navbar"}
-/>
+          <HiMenuAlt3
+            size={26}
+            className="cursor-pointer"
+            onClick={handleToggleLock}
+            title={isLocked ? "Unlock Navbar" : "Lock Navbar"}
+          />
         </div>
         <div className="flex flex-col h-full gap-4 mb-5 relative">
           {/* admin */}
@@ -325,6 +332,7 @@ const getAllowedFeatures = () => {
               {showGroupedDashboard && (
                 <NavLink
                   to={"/grouped-dashboard"}
+                  target="_blank"
                   className={({ isActive }) =>
                     ` ${isActive
                       ? `text-black bg-white flex p-2  gap-3.5 rounded-md group items-center  font-medium text-sm`
@@ -337,43 +345,43 @@ const getAllowedFeatures = () => {
                     className={`whitespace-pre duration-300 ${!open && "opacity-0 translate-x-28 overflow-hidden"
                       }`}
                   >
-                    Grouped Dashboard
+                    {groupedDashboardLabel}
                   </h2>
                   <h2
                     className={`${open && "hidden"
                       } absolute left-48 bg-white font-semibold whitespace-pre text-gray-900 rounded-md drop-shadow-lg px-0 py-0 w-0 overflow-hidden group-hover:px-2 group-hover:py-1 group-hover:left-14 group-hover:duration-300 group-hover:w-fit  `}
                   >
-                    Grouped Dashboard
+                    {groupedDashboardLabel}
                   </h2>
                 </NavLink>
               )}
               {showAssetDashboard && (
-                  <NavLink
-                    to={"/asset-dashboard"}
-                    className={({ isActive }) =>
-                      ` ${isActive
-                        ? `text-black bg-white flex p-2  gap-3.5 rounded-md group items-center  font-medium text-sm`
-                        : ` group flex items-center  gap-3.5 font-medium p-2 hover:bg-gray-800 rounded-md text-sm`
-                      }`
-                    }
+                <NavLink
+                  to={"/asset-dashboard"}
+                  className={({ isActive }) =>
+                    ` ${isActive
+                      ? `text-black bg-white flex p-2  gap-3.5 rounded-md group items-center  font-medium text-sm`
+                      : ` group flex items-center  gap-3.5 font-medium p-2 hover:bg-gray-800 rounded-md text-sm`
+                    }`
+                  }
+                >
+                  <div>
+                    {React.createElement(GrDashboard, { size: "20" })}
+                  </div>
+                  <h2
+                    className={`whitespace-pre duration-300 ${!open && "opacity-0 translate-x-28 overflow-hidden"
+                      }`}
                   >
-                    <div>
-                      {React.createElement(GrDashboard, { size: "20" })}
-                    </div>
-                    <h2
-                      className={`whitespace-pre duration-300 ${!open && "opacity-0 translate-x-28 overflow-hidden"
-                        }`}
-                    >
-                      Asset Dashboard
-                    </h2>
-                    <h2
-                      className={`${open && "hidden"
-                        } absolute left-48 bg-white font-semibold whitespace-pre text-gray-900 rounded-md drop-shadow-lg px-0 py-0 w-0 overflow-hidden group-hover:px-2 group-hover:py-1 group-hover:left-14 group-hover:duration-300 group-hover:w-fit  `}
-                    >
-                      Asset Dashboard
-                    </h2>
-                  </NavLink>
-                )}
+                    Asset Dashboard
+                  </h2>
+                  <h2
+                    className={`${open && "hidden"
+                      } absolute left-48 bg-white font-semibold whitespace-pre text-gray-900 rounded-md drop-shadow-lg px-0 py-0 w-0 overflow-hidden group-hover:px-2 group-hover:py-1 group-hover:left-14 group-hover:duration-300 group-hover:w-fit  `}
+                  >
+                    Asset Dashboard
+                  </h2>
+                </NavLink>
+              )}
               <NavLink
                 to={"/dashboard"}
                 className={({ isActive }) =>
@@ -390,13 +398,13 @@ const getAllowedFeatures = () => {
                   className={`whitespace-pre duration-300 ${!open && "opacity-0 translate-x-28 overflow-hidden"
                     }`}
                 >
-                  Dashboard
+                  {dashboardLabel}
                 </h2>
                 <h2
                   className={`${open && "hidden"
                     } absolute left-48 bg-white font-semibold whitespace-pre text-gray-900 rounded-md drop-shadow-lg px-0 py-0 w-0 overflow-hidden group-hover:px-2 group-hover:py-1 group-hover:left-14 group-hover:duration-300 group-hover:w-fit  `}
                 >
-                  Dashboard
+                  {dashboardLabel}
                 </h2>
               </NavLink>
               {/* {feat.includes("face_recognition") && (
@@ -555,13 +563,13 @@ const getAllowedFeatures = () => {
                       className={`whitespace-pre duration-300 ${!open && "opacity-0 translate-x-28 overflow-hidden"
                         }`}
                     >
-                      Service Desk
+                      {serviceDeskLabel}
                     </h2>
                     <h2
                       className={`${open && "hidden"
                         } absolute left-48 bg-white font-semibold whitespace-pre text-gray-900 rounded-md drop-shadow-lg px-0 py-0 w-0 overflow-hidden group-hover:px-2 group-hover:py-1 group-hover:left-14 group-hover:duration-300 group-hover:w-fit  `}
                     >
-                      Service Desk
+                      {serviceDeskLabel}
                     </h2>
                   </NavLink>
                 )}
@@ -1004,13 +1012,13 @@ const getAllowedFeatures = () => {
                       className={`whitespace-pre duration-300 ${!open && "opacity-0 translate-x-28 overflow-hidden"
                         }`}
                     >
-                      Passes
+                      {passesLabel}
                     </h2>
                     <h2
                       className={`${open && "hidden"
                         } absolute left-48 bg-white font-semibold whitespace-pre text-gray-900 rounded-md drop-shadow-lg px-0 py-0 w-0 overflow-hidden group-hover:px-2 group-hover:py-1 group-hover:left-14 group-hover:duration-300 group-hover:w-fit  `}
                     >
-                      Passes
+                      {passesLabel}
                     </h2>
                   </NavLink>
                 )}
