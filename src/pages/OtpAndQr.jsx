@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getVisitorDynamicQr, getUserOtp } from "../api";
+import { getVisitorDynamicQr, getUserOtp } from "../api/visitorOtp";
 import { useSearchParams } from "react-router-dom";
 import QRCode from "qrcode.react";
 import LotusLogo from "../assets/LotusLogo.png"
