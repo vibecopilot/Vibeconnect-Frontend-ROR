@@ -14,7 +14,6 @@ import {
   postVisitorLogFromDevice,
   postVisitorLogToBackend,
   visitorApproval,
-  getSecurityGuardVisitors,
   getSiteData,
   siteChange,
 } from "../../api";
@@ -49,7 +48,6 @@ const VisitorPage = () => {
   const [histories, setHistories] = useState([]);
   const [filteredHistory, setFilteredHistory] = useState([]);
   const [refetchTrigger, setRefetchTrigger] = useState(0);
-  const [securityVisitors, setSecurityVisitors] = useState([]);
 
   // Pagination (All / In / Out)
   const [currentPage, setCurrentPage] = useState(1);
@@ -509,35 +507,6 @@ const VisitorPage = () => {
 
 
   useEffect(() => {
-    console.log("Security visitors useEffect running...");
-
-    const fetchSecurityVisitors = async () => {
-      try {
-        const res = await getSecurityGuardVisitors(1, 10);
-
-        console.log("Security Visitors API:", res);
-
-        let data = [];
-
-        if (Array.isArray(res.data)) {
-          data = res.data;
-        } else if (res.data.visitors) {
-          data = res.data.visitors;
-        } else if (res.data.data) {
-          data = res.data.data;
-        }
-
-        setSecurityVisitors(data);
-
-      } catch (error) {
-        console.log("Security visitor API error:", error);
-      }
-    };
-
-    fetchSecurityVisitors();
-  }, []);
-
-  useEffect(() => {
     const fetchBuildings = async () => {
       try {
         const res = await getBuildings(1, 10);
@@ -711,6 +680,13 @@ const VisitorPage = () => {
           }
         } else if (page === "Visitor Out") {
           setVisitorOut(processedVisitors);
+          if (selectedVisitor === "expected") {
+            setFilteredData(processedVisitors);
+            setFilteredExpectedVisitor(processedVisitors);
+          } else {
+            setUnexpectedVisitor(processedVisitors);
+            setFilteredUnexpectedVisitor(processedVisitors);
+          }
         } else if (page === "all") {
           setAll(processedVisitors);
           if (selectedVisitor === "expected") {
@@ -1570,8 +1546,6 @@ const VisitorPage = () => {
                   </Link>
                 </div>
               </div>
-
-
             </div>
           )}
 
@@ -1782,7 +1756,7 @@ const VisitorPage = () => {
                 columns={VisitorColumns}
                 // data={FilteredUnexpectedVisitor}
                 // data={searchText ? FilteredUnexpectedVisitor : unexpectedVisitor}
-                data={securityVisitors}
+                data={searchText ? FilteredUnexpectedVisitor : unexpectedVisitor}
                 paginationServer
                 paginationTotalRows={totalRecords}
                 onChangePage={setCurrentPage}
