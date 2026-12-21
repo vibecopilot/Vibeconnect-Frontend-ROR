@@ -872,7 +872,15 @@ const UserSetup = () => {
     )
   ).length;
 
-
+// Employee count based on selected site's ownership
+const employeeCount = users.filter((user) =>
+  Array.isArray(user.user_sites) &&
+  user.user_sites.some(
+    (site) =>
+      String(site.site_id) === String(activeSiteId) &&
+      String(site.ownership || "").toLowerCase() === "employee"
+  )
+).length;
 
   const totalUsersCount =
     approvedCount + pendingCount + rejectedCount;
@@ -1220,6 +1228,12 @@ const UserSetup = () => {
       bg: "bg-pink-400 text-white",
     },
     {
+      title: "Employee Register",
+      value: employeeCount || 0,
+      icon: <FaUsers size={22} />,
+      bg: "bg-purple-400 text-white",
+    },
+    {
       title: "Approved Users",
       value: approvedCount || 0,
       icon: <FaCheckCircle size={22} />,
@@ -1384,7 +1398,7 @@ const UserSetup = () => {
         ) : (
           <>
             {/* DASHBOARD */}
-            <div className="grid lg:grid-cols-7 md:grid-cols-5 grid-cols-1 gap-4">
+            <div className="grid lg:grid-cols-8 md:grid-cols-5 grid-cols-1 gap-4">
               {dashboardCards.map((card, index) => (
                 <div
                   key={index}
