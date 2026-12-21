@@ -10,6 +10,7 @@ import { usePublicDashboard } from "../AppDashboard";
 import { FaDownload } from "react-icons/fa";
 import toast from "react-hot-toast";
 import DetailPopup from "../../components/DetailPopup";
+import { useNavigate } from "react-router-dom";
 
 const PRIMARY_BLUE = "#1D4ED8";
 const LIGHT_BLUE = "#93C5FD";
@@ -143,6 +144,16 @@ const TicketDashboard = () => {
     totalPages: 1,
     totalRecords: 0,
   });
+  const navigate = useNavigate();
+
+const handleViewTicket = (record) => {
+  if (!record?.id) {
+    toast.error("Ticket ID not found");
+    return;
+  }
+
+  navigate(`/tickets/details/${record.id}`);
+};
 
   // Use siteId from the public URL context first (works in incognito),
   // fall back to localStorage for regular authenticated sessions.
@@ -300,7 +311,9 @@ const TicketDashboard = () => {
         page={detailPopup.page}
         totalPages={detailPopup.totalPages}
         onPageChange={handlePageChange}
+        onView={handleViewTicket}
         columns={[
+          { key: "action", label: "Action"},
           { key: "ticket_number", label: "Ticket #", accessor: (r) => r.ticket_number },
           { key: "heading", label: "Heading", accessor: (r) => r.heading },
           { key: "priority", label: "Priority", accessor: (r) => r.priority },

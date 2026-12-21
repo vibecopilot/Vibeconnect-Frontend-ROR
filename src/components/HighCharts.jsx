@@ -18,6 +18,7 @@ import {
 } from "react-icons/ai";
 import { PiChartBarHorizontal } from "react-icons/pi";
 import { getItemInLocalStorage } from "../utils/localStorage";
+import { useNavigate } from "react-router-dom";
 
 /** ✅ Multi-color palette (used across all charts) */
 const CHART_PALETTE = [
@@ -502,6 +503,16 @@ const TicketHighCharts = () => {
   const unitChartRef = useRef(null);
 
   const dashboardRef = useRef(null);
+  const navigate = useNavigate();
+
+  const handleViewTicket = (record) => {
+    if (!record?.id) {
+      toast.error("Ticket ID not found");
+      return;
+    }
+
+    navigate(`/tickets/details/${record.id}`);
+  };
 
   const [detailPopup, setDetailPopup] = useState({
     open: false,
@@ -1363,7 +1374,9 @@ const TicketHighCharts = () => {
         page={detailPage}
         totalPages={detailTotalPages}
         onPageChange={onDetailPageChange}
+        onView={handleViewTicket}
         columns={[
+          { key: "action", label: "Action" },
           { key: "id", label: "ID" },
           { key: "title", label: "Title", accessor: (r) => r.heading || r.subject || "—" },
           {

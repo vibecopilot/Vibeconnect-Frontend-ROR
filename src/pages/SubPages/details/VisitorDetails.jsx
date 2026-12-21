@@ -122,10 +122,13 @@ const VisitorDetails = () => {
   const hasConsignmentDocuments = () => getConsignmentDocuments().length > 0;
 
   // ✅ Host name: hosts[0].full_name
-  const hostName =
-    details.hosts?.[0]?.full_name ||
-    details.vhost?.name ||
-    null;
+const hostName =
+  Array.isArray(details.hosts) && details.hosts.length > 0
+    ? details.hosts
+        .map((host) => host.full_name)
+        .filter(Boolean)
+        .join(", ")
+    : details.vhost?.name || null;
 
   // ✅ Created by name: firstname + lastname
   const createdByName = details.created_by_name
@@ -341,8 +344,7 @@ const VisitorDetails = () => {
               }
             />
           )}
-          {/* ✅ Host from hosts[0].full_name */}
-          {hostName && <Info label="Host Name" value={hostName} />}
+     
           {/* ✅ Created by firstname + lastname */}
           {createdByName && <Info label="Created By" value={createdByName} />}
           {/* ✅ Pass dates */}
@@ -379,6 +381,8 @@ const VisitorDetails = () => {
             label="Consignment Document"
             value={hasConsignmentDocuments()}
           />
+               {/* ✅ Host from hosts[0].full_name */}
+          {hostName && <Info label="Host Name" value={hostName} />}
         </div>
 
         {/* HOSTS TABLE */}
