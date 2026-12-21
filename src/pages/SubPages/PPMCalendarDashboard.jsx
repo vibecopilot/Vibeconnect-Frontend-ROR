@@ -430,21 +430,23 @@ function PPMCalendarDashboard() {
               })}
             </div>
 
-            {/* view switch */}
-            <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
+            {/* View Switch */}
+            <div className="grid grid-cols-3 gap-1 w-full sm:w-[240px] shrink-0">
               {[
                 { v: "dayGridMonth", label: "Month" },
                 { v: "timeGridWeek", label: "Week" },
                 { v: "timeGridDay", label: "Day" },
               ].map((x) => {
                 const active = view === x.v;
+
                 return (
                   <button
                     key={x.v}
                     type="button"
                     onClick={() => setView(x.v)}
                     className={[
-                      "h-10 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-medium transition w-full",
+                      "h-11 min-w-0 px-2 rounded-xl text-sm font-semibold",
+                      "whitespace-nowrap text-center transition",
                       active
                         ? "bg-blue-600 text-white shadow-sm"
                         : "bg-gray-100 text-gray-800 hover:bg-gray-200",

@@ -45,6 +45,8 @@ import {
 } from "../../api";
 import DetailPopup from "../../components/DetailPopup";
 import toast from "react-hot-toast";
+import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 
 const PRIMARY_BLUE = "#1D4ED8";
 const LIGHT_BLUE = "#93C5FD";
@@ -241,6 +243,7 @@ const DEFAULT_COUNTS = {
 function AssetDashboard() {
   // ✅ Single state object replaces 11 individual useState calls
   const [counts, setCounts] = useState(DEFAULT_COUNTS);
+  const themeColor = useSelector((state) => state.theme.color);
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterType, setFilterType] = useState("");
@@ -285,6 +288,22 @@ function AssetDashboard() {
   const [site, setSite] = useState(false);
   const [siteData, setSiteData] = useState([]);
   const [selectedSites, setSelectedSites] = useState([]);
+  const navigate = useNavigate();
+
+ const handleViewAsset = (record) => {
+  const assetId = record?.asset_id || record?.id;
+
+  if (!assetId) {
+    toast.error("Asset ID not found");
+    return;
+  }
+
+  navigate(`/assets/asset-details/${assetId}`);
+};
+
+  const selectedSiteNames = siteData
+    .filter((s) => selectedSites.includes(s.id))
+    .map((s) => s.name);
 
   const [assetDetailPopup, setAssetDetailPopup] = useState({ open: false, title: "", records: [], loading: false, page: 1, totalPages: 1 });
   const [activeAssetFilter, setActiveAssetFilter] = useState({ countType: "", countValue: "", title: "" });
@@ -370,7 +389,15 @@ function AssetDashboard() {
   const handleSelectAll = () => setSelectedSites(selectedSites.length === siteData.length ? [] : siteData.map((s) => s.id));
   const handleSiteCheckbox = (id) => setSelectedSites((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   const applySelection = () => fetchAllCounts(fmtDate(activeStartDate), fmtDate(activeEndDate), selectedSites);
-
+  const resetSiteSelection = () => {
+    setSelectedSites([]);
+    fetchAllCounts(
+      fmtDate(activeStartDate),
+      fmtDate(activeEndDate),
+      []
+    );
+    setSite(false);
+  };
   /* downloads — shared helper */
   const mkDownload = (apiFn, filename, label) => async () => {
     const id = toast.loading("Downloading Please Wait");
@@ -668,29 +695,96 @@ function AssetDashboard() {
       {/* Top Controls */}
       <div className="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
         <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-          {/* Site dropdown */}
-          <div className="relative">
-            <button onClick={() => setSite((p) => !p)}
-              className="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-xl flex justify-between gap-2 items-center w-full sm:w-60 shadow-sm">
-              <span className="flex items-center gap-2"><FaBuilding /> Select site</span>
-              {site ? <FaChevronUp size={14} /> : <FaChevronDown size={14} />}
+          {/* Site Dropdown */}
+          <div className="relative flex items-center gap-2">
+
+            <button
+              onClick={() => setSite((prev) => !prev)}
+              className="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-xl flex justify-between gap-2 items-center w-60 min-w-0 shadow-sm"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <FaBuilding className="shrink-0" />
+
+                <span className="truncate">
+                  {selectedSiteNames.length > 0
+                    ? selectedSiteNames.join(", ")
+                    : "Select site"}
+                </span>
+              </span>
+
+              {site ? (
+                <FaChevronUp size={14} className="shrink-0" />
+              ) : (
+                <FaChevronDown size={14} className="shrink-0" />
+              )}
             </button>
+
             {site && (
-              <div className="absolute left-0 top-12 bg-white border border-gray-200 rounded-xl shadow-lg max-h-80 w-full sm:w-60 overflow-y-auto z-10">
-                <div className="flex items-center space-x-2 px-2">
-                  <input type="checkbox" id="selectAll" checked={siteData.length > 0 && selectedSites.length === siteData.length} onChange={handleSelectAll} />
-                  <label htmlFor="selectAll" className="cursor-pointer text-sm">Select All</label>
+              <>
+                {/* Dropdown List */}
+                <div className="absolute left-0 top-12 bg-white border border-gray-200 rounded-xl shadow-lg w-60 z-20">
+
+                  {/* Select All */}
+                  <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-100">
+                    <input
+                      type="checkbox"
+                      id="selectAll"
+                      checked={
+                        siteData.length > 0 &&
+                        selectedSites.length === siteData.length
+                      }
+                      onChange={handleSelectAll}
+                    />
+
+                    <label
+                      htmlFor="selectAll"
+                      className="cursor-pointer text-sm font-medium"
+                    >
+                      Select All
+                    </label>
+                  </div>
+
+                  {/* Scrollable Site List */}
+                  <div className="max-h-52 overflow-y-auto py-1">
+                    {siteData.map((s) => (
+                      <label
+                        key={s.id}
+                        className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedSites.includes(s.id)}
+                          onChange={() => handleSiteCheckbox(s.id)}
+                        />
+
+                        <span className="truncate">{s.name}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
-                {siteData.map((s) => (
-                  <label key={s.id} className="flex items-center gap-2 px-2 py-1 text-sm">
-                    <input type="checkbox" checked={selectedSites.includes(s.id)} onChange={() => handleSiteCheckbox(s.id)} />
-                    <span className="truncate">{s.name}</span>
-                  </label>
-                ))}
-                <button onClick={() => { applySelection(); setSite(false); }} className="w-full bg-gray-800 text-white py-2 mt-2 rounded-xl hover:bg-gray-900 text-sm">Apply</button>
-              </div>
+
+                {/* Apply and Reset Buttons */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={applySelection}
+                    style={{ background: themeColor }}
+                    className="text-white px-4 py-2 rounded-xl text-sm hover:bg-gray-900"
+                  >
+                    Apply
+                  </button>
+
+                  <button
+                    onClick={resetSiteSelection}
+                    className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm hover:bg-gray-50"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </>
             )}
+
           </div>
+
 
           {/* Assets visibility dropdown */}
           <div className="relative" ref={dropdownRef}>
@@ -726,8 +820,8 @@ function AssetDashboard() {
               {filterOpen ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
             </button>
             {filterOpen && (
-  <div
-    className="
+              <div
+                className="
       absolute top-full mt-2 left-0
       w-48 sm:w-52
       bg-white
@@ -737,79 +831,79 @@ function AssetDashboard() {
       z-[9999]
       overflow-hidden
     "
-  >
-    {[
-      ["today", "Today"],
-      ["week", "This Week"],
-      ["month", "This Month"],
-      ["quarter", "This Quarter"],
-      ["year", "This Year"],
-    ].map(([k, label]) => (
-      <button
-        key={k}
-        onClick={() => {
-          applyDateFilter(k);
-          setFilterOpen(false);
-        }}
-        className="w-full text-left px-4 py-3 text-sm hover:bg-gray-100"
-      >
-        {label}
-      </button>
-    ))}
+              >
+                {[
+                  ["today", "Today"],
+                  ["week", "This Week"],
+                  ["month", "This Month"],
+                  ["quarter", "This Quarter"],
+                  ["year", "This Year"],
+                ].map(([k, label]) => (
+                  <button
+                    key={k}
+                    onClick={() => {
+                      applyDateFilter(k);
+                      setFilterOpen(false);
+                    }}
+                    className="w-full text-left px-4 py-3 text-sm hover:bg-gray-100"
+                  >
+                    {label}
+                  </button>
+                ))}
 
-    <button
-      onClick={() => setFilterType("custom")}
-      className="w-full text-left px-4 py-3 text-sm hover:bg-gray-100"
-    >
-      Custom Range
-    </button>
+                <button
+                  onClick={() => setFilterType("custom")}
+                  className="w-full text-left px-4 py-3 text-sm hover:bg-gray-100"
+                >
+                  Custom Range
+                </button>
 
-    {activeStartDate && (
-      <button
-        onClick={handleClearFilter}
-        className="w-full text-left px-4 py-3 text-sm text-red-500 hover:bg-red-50"
-      >
-        Clear Filter
-      </button>
-    )}
+                {activeStartDate && (
+                  <button
+                    onClick={handleClearFilter}
+                    className="w-full text-left px-4 py-3 text-sm text-red-500 hover:bg-red-50"
+                  >
+                    Clear Filter
+                  </button>
+                )}
 
-    {filterType === "custom" && (
-      <div className="border-t p-3">
-        <DatePicker
-          selected={customStartDate}
-          onChange={setCustomStartDate}
-          placeholderText="Start Date"
-          className="w-full border rounded p-2 mb-2"
-        />
+                {filterType === "custom" && (
+                  <div className="border-t p-3">
+                    <DatePicker
+                      selected={customStartDate}
+                      onChange={setCustomStartDate}
+                      placeholderText="Start Date"
+                      className="w-full border rounded p-2 mb-2"
+                    />
 
-        <DatePicker
-          selected={customEndDate}
-          onChange={setCustomEndDate}
-          placeholderText="End Date"
-          className="w-full border rounded p-2 mb-2"
-        />
+                    <DatePicker
+                      selected={customEndDate}
+                      onChange={setCustomEndDate}
+                      placeholderText="End Date"
+                      className="w-full border rounded p-2 mb-2"
+                    />
 
-        <Button
-          className="w-full"
-          onClick={() => {
-            if (customStartDate) {
-              const endD = customEndDate || new Date();
-              setActiveStartDate(customStartDate);
-              setActiveEndDate(endD);
-              fetchAllCounts(
-                fmtDate(customStartDate),
-                fmtDate(endD)
-              );
-            }
-            setFilterOpen(false);
-          }}
-        >
-          Apply
-        </Button>
-      </div>
-    )}
-  </div>
-)}
+                    <Button
+                      className="w-full"
+                      onClick={() => {
+                        if (customStartDate) {
+                          const endD = customEndDate || new Date();
+                          setActiveStartDate(customStartDate);
+                          setActiveEndDate(endD);
+                          fetchAllCounts(
+                            fmtDate(customStartDate),
+                            fmtDate(endD)
+                          );
+                        }
+                        setFilterOpen(false);
+                      }}
+                    >
+                      Apply
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -873,9 +967,11 @@ function AssetDashboard() {
         page={assetDetailPopup.page}
         totalPages={assetDetailPopup.totalPages}
         onPageChange={onAssetPageChange}
+      onView={handleViewAsset}
         columns={
           ["total_assets", "assets_in_use", "assets_in_breakdown"].includes(activeAssetFilter.countType)
             ? [
+              { key: "action", label: "Action" },
               { key: "name", label: "Name", accessor: (r) => r.name ?? "—" },
               { key: "asset_number", label: "Asset No.", accessor: (r) => r.asset_number ?? "—" },
               { key: "building_name", label: "Building", accessor: (r) => r.building_name ?? "—" },
@@ -886,6 +982,7 @@ function AssetDashboard() {
               { key: "breakdown", label: "Breakdown", accessor: (r) => (r.breakdown ? "Yes" : "No") },
             ]
             : [
+              { key: "action", label: "Action" },
               { key: "name", label: "Asset Name", accessor: (r) => r.name ?? r.asset_name ?? "—" },
               { key: "checklist_name", label: "Checklist Name", accessor: (r) => r.checklist_name ?? "—" },
               { key: "status", label: "Status", accessor: (r) => r.status ?? "—" },

@@ -40,6 +40,8 @@ const AddNewVisitor = () => {
   const [slots, setSlots] = useState([]);
   const [passStartDate, setPassStartDate] = useState("");
   const [passEndDate, setPassEndDate] = useState("");
+  const [selectedHostIds, setSelectedHostIds] = useState([]);
+  const [showHostDropdown, setShowHostDropdown] = useState(false);
 
   // ---------- Building / Floor / Unit / Users ----------
   const [buildings, setBuildings] = useState([]);
@@ -203,7 +205,20 @@ const AddNewVisitor = () => {
   }, []);
 
   // ---------- Cascading handlers ----------
-  const resetHost = () => setFormData((prev) => ({ ...prev, host: "" }));
+  const resetHost = () => {
+    setSelectedHostIds([]);
+    setShowHostDropdown(false);
+  };
+
+  const handleHostSelection = (hostId) => {
+    const id = String(hostId);
+
+    setSelectedHostIds((prev) =>
+      prev.includes(id)
+        ? prev.filter((selectedId) => selectedId !== id)
+        : [...prev, id]
+    );
+  };
 
   const handleBuildingChange = async (e) => {
     const buildingId = e.target.value;
@@ -401,8 +416,8 @@ const AddNewVisitor = () => {
       return toast.error("Mobile number must be 10 digits.");
     }
 
-    if (!formData.host) {
-      return toast.error("Please select a host (person to meet).");
+    if (selectedHostIds.length === 0) {
+      return toast.error("Please select at least one host.");
     }
 
     const apiVisitType = selectedVisitorType === "Support Staff" ? "support_staff" : "guest";
@@ -411,7 +426,7 @@ const AddNewVisitor = () => {
     const postData = new FormData();
     postData.append("visitor[site_id]", siteId);
     postData.append("visitor[created_by_id]", userId);
-    postData.append("visitor[vhost_id]", formData.host);
+    postData.append("visitor[host_ids]", selectedHostIds.join(", "));
     postData.append("visitor[name]", formData.visitorName);
 
     if (apiVisitType === "support_staff" && formData.supportCategory) {
@@ -511,8 +526,8 @@ const AddNewVisitor = () => {
   const hostEmptyText = loadingUsers
     ? "Loading users..."
     : selectedUnit
-    ? "No host found in this unit"
-    : "No hosts available";
+      ? "No host found in this unit"
+      : "No hosts available";
 
   return (
     <div className="flex justify-center w-full min-h-screen bg-gray-50">
@@ -709,8 +724,8 @@ const AddNewVisitor = () => {
                     {loadingFloors
                       ? "Loading floors..."
                       : selectedBuilding
-                      ? "Select Floor"
-                      : "Select building first"}
+                        ? "Select Floor"
+                        : "Select building first"}
                   </option>
                   {safeArray(floors).map((f) => (
                     <option value={f.id} key={f.id}>
@@ -733,8 +748,8 @@ const AddNewVisitor = () => {
                     {loadingUnits
                       ? "Loading units..."
                       : selectedFloor
-                      ? "Select Unit"
-                      : "Select floor first"}
+                        ? "Select Unit"
+                        : "Select floor first"}
                   </option>
                   {safeArray(units).map((u) => (
                     <option value={u.id} key={u.id}>
@@ -744,34 +759,103 @@ const AddNewVisitor = () => {
                 </select>
               </div>
 
-              <div className="flex flex-col gap-1.5">
+
+              <div className="flex flex-col gap-1.5 relative">
                 <label className="font-semibold text-gray-700 text-sm">
                   Host <span className="text-red-500">*</span>
                 </label>
-                <select
-                  className={selectClass}
-                  value={formData.host}
-                  onChange={handleChange}
-                  name="host"
-                  required
+
+                <button
+                  type="button"
                   disabled={loadingUsers}
+                  onClick={() => setShowHostDropdown((prev) => !prev)}
+                  className={`${selectClass} w-full text-left flex justify-between items-center`}
                 >
-                  <option value="">
-                    {loadingUsers ? "Loading users..." : "Select Person to meet"}
-                  </option>
-                  {hostOptions.length > 0 ? (
-                    hostOptions.map((h) => (
-                      <option value={h.id} key={h.id}>
-                        {h.label}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="" disabled>
-                      {hostEmptyText}
-                    </option>
-                  )}
-                </select>
+                  <span className="truncate">
+                    {loadingUsers
+                      ? "Loading users..."
+                      : selectedHostIds.length > 0
+                        ? `${selectedHostIds.length} hosts selected`
+                        : "Select Person(s) to meet"}
+                  </span>
+                  <span>▼</span>
+                </button>
+
+                {showHostDropdown && (
+                  <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-y-auto">
+
+                    {hostOptions.length > 0 ? (
+                      hostOptions.map((host) => (
+                        <label
+                          key={host.id}
+                          className="flex items-center gap-3 px-3 py-2.5 hover:bg-gray-100 cursor-pointer text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedHostIds.includes(String(host.id))}
+                            onChange={() => handleHostSelection(host.id)}
+                            className="h-4 w-4"
+                          />
+
+                          <span className="text-gray-800">
+                            {host.label}
+                          </span>
+                        </label>
+                      ))
+                    ) : (
+                      <p className="p-3 text-sm text-gray-500">
+                        {hostEmptyText}
+                      </p>
+                    )}
+
+                    <div className="sticky bottom-0 bg-white border-t p-2 flex justify-between">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedHostIds([])}
+                        className="text-sm text-red-600 font-medium"
+                      >
+                        Clear All
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowHostDropdown(false)}
+                        className="text-sm text-blue-600 font-semibold"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {selectedHostIds.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {selectedHostIds.map((id) => {
+                      const host = hostOptions.find(
+                        (h) => String(h.id) === id
+                      );
+
+                      return (
+                        <span
+                          key={id}
+                          className="flex items-center gap-2 bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-xs"
+                        >
+                          {host?.label || id}
+
+                          <button
+                            type="button"
+                            onClick={() => handleHostSelection(id)}
+                            className="font-bold"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
+
             </div>
 
             {selectedUnit && !loadingUsers && (
@@ -1152,11 +1236,10 @@ const AddNewVisitor = () => {
                       key={dayObj.day}
                       type="button"
                       onClick={() => handleWeekdaySelection(dayObj.day)}
-                      className={`py-1 px-3 border rounded-lg text-xs font-medium transition-colors ${
-                        dayObj.isActive
-                          ? "bg-blue-600 text-white border-blue-600 shadow-md"
-                          : "bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200"
-                      }`}
+                      className={`py-1 px-3 border rounded-lg text-xs font-medium transition-colors ${dayObj.isActive
+                        ? "bg-blue-600 text-white border-blue-600 shadow-md"
+                        : "bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200"
+                        }`}
                     >
                       {dayObj.day}
                     </button>

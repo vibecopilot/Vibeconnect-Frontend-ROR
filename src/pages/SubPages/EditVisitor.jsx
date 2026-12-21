@@ -24,6 +24,8 @@ const EditVisitor = () => {
 
   const inputRef = useRef(null);
   const [imageFile, setImageFile] = useState(null);
+  const [selectedHostIds, setSelectedHostIds] = useState([]);
+const [showHostDropdown, setShowHostDropdown] = useState(false);
 
   const licenseInputRef = useRef(null);
   const consignmentInputRef = useRef(null);
@@ -434,7 +436,6 @@ const EditVisitor = () => {
         visitorName: editDetail.name || "",
         mobile: editDetail.contact_no || "",
         purpose: editDetail.purpose || "",
-        host: editDetail.vhost_id || editDetail.hosts?.[0]?.id || "",
         comingFrom: editDetail.coming_from || "",
         vehicleNumber: editDetail.vehicle_number || "",
         expectedDate: editDetail.expected_date || "",
@@ -456,6 +457,25 @@ const EditVisitor = () => {
           "",
         notes: editDetail.notes || "",
       }));
+// Prefill all existing hosts
+const existingHostIds = Array.isArray(editDetail.hosts)
+  ? editDetail.hosts
+      .map((host) => host.user_id || host.id)
+      .filter(Boolean)
+      .map(String)
+  : [];
+
+const fallbackHostIds = Array.isArray(editDetail.host_ids)
+  ? editDetail.host_ids.map(String)
+  : typeof editDetail.host_ids === "string"
+    ? editDetail.host_ids.split(",").map((hostId) => hostId.trim()).filter(Boolean)
+    : editDetail.vhost_id
+      ? [String(editDetail.vhost_id)]
+      : [];
+
+setSelectedHostIds(
+  [...new Set(existingHostIds.length > 0 ? existingHostIds : fallbackHostIds)]
+);
 
       // show existing filename (count / first)
       if (licenseArr.length > 1) {
@@ -528,6 +548,26 @@ const EditVisitor = () => {
     }
   };
 
+  const handleHostSelection = (hostId) => {
+  const id = String(hostId);
+
+  setSelectedHostIds((prev) =>
+    prev.includes(id)
+      ? prev.filter((selectedId) => selectedId !== id)
+      : [...prev, id]
+  );
+};
+
+const getHostName = (host) => {
+  return (
+    host.full_name ||
+    `${host.firstname || ""} ${host.lastname || ""}`.trim() ||
+    host.name ||
+    host.email ||
+    `Host ${host.id}`
+  );
+};
+
   const fetchInitialData = async () => {
     try {
       const [usersResp, visitorCat, parkingRes] = await Promise.all([
@@ -586,13 +626,16 @@ const EditVisitor = () => {
     if (formData.visitorName === "" || formData.purpose === "" || formData.mobile === "") {
       return toast.error("Visitor Name, Mobile, and Purpose are Required");
     }
+if (selectedHostIds.length === 0) {
+  return toast.error("Please select at least one host.");
+}
 
     const postData = new FormData();
     const apiVisitType = selectedVisitorType === "Support Staff" ? "support_staff" : "guest";
     const apiFrequency = selectedFrequency === "Frequently" ? "frequently" : "once";
 
     postData.append("visitor[site_id]", siteId);
-    postData.append("visitor[vhost_id]", formData.host);
+postData.append("visitor[host_ids]", selectedHostIds.join(", "));
     postData.append("visitor[name]", formData.visitorName);
 
     if (selectedVisitorType === "Support Staff") {
@@ -868,31 +911,99 @@ const EditVisitor = () => {
                 />
               </div>
 
-              <div className="grid gap-2 items-center w-full">
-                <label htmlFor="host" className="font-medium">
-                  Host:
-                </label>
-                <select
-                  id="host"
-                  className="border border-gray-400 p-2 rounded-md"
-                  value={formData.host}
-                  onChange={handleChange}
-                  name="host"
-                >
-                  <option value="">Select Person to meet</option>
-                  {Array.isArray(hosts) && hosts.length > 0 ? (
-                    hosts.map((host) => (
-                      <option value={host.id} key={host.id}>
-                        {host.firstname} {host.lastname} {host.full_name || ""}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="" disabled>
-                      No hosts available
-                    </option>
-                  )}
-                </select>
-              </div>
+             <div className="grid gap-2 items-center w-full relative">
+  <label htmlFor="hostDropdown" className="font-medium">
+    Host:
+  </label>
+
+  <button
+    id="hostDropdown"
+    type="button"
+    onClick={() => setShowHostDropdown((prev) => !prev)}
+    className="border border-gray-400 p-2 rounded-md w-full flex justify-between items-center text-left bg-white"
+  >
+    <span className="truncate">
+      {selectedHostIds.length > 0
+        ? `${selectedHostIds.length} host(s) selected`
+        : "Select Person(s) to meet"}
+    </span>
+    <span>{showHostDropdown ? "▲" : "▼"}</span>
+  </button>
+
+  {showHostDropdown && (
+    <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-y-auto">
+      {hosts.length > 0 ? (
+        hosts.map((host) => (
+          <label
+            key={host.id}
+            className="flex items-center gap-3 px-3 py-2.5 hover:bg-gray-100 cursor-pointer text-sm"
+          >
+            <input
+              type="checkbox"
+              checked={selectedHostIds.includes(String(host.id))}
+              onChange={() => handleHostSelection(host.id)}
+              className="h-4 w-4"
+            />
+
+            <span className="text-gray-800">
+              {getHostName(host)}
+            </span>
+          </label>
+        ))
+      ) : (
+        <p className="p-3 text-sm text-gray-500">
+          No hosts available
+        </p>
+      )}
+
+      <div className="sticky bottom-0 bg-white border-t p-2 flex justify-between">
+        <button
+          type="button"
+          onClick={() => setSelectedHostIds([])}
+          className="text-sm text-red-600 font-medium"
+        >
+          Clear All
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowHostDropdown(false)}
+          className="text-sm text-blue-600 font-semibold"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  )}
+
+  {selectedHostIds.length > 0 && (
+    <div className="flex flex-wrap gap-2 mt-2">
+      {selectedHostIds.map((hostId) => {
+        const host = hosts.find(
+          (item) => String(item.id) === hostId
+        );
+
+        return (
+          <span
+            key={hostId}
+            className="flex items-center gap-2 bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-xs"
+          >
+            {host ? getHostName(host) : `Host ${hostId}`}
+
+            <button
+              type="button"
+              onClick={() => handleHostSelection(hostId)}
+              className="font-bold"
+              title="Remove host"
+            >
+              ×
+            </button>
+          </span>
+        );
+      })}
+    </div>
+  )}
+</div>
 
               <div className="grid gap-2 items-center w-full">
                 <label htmlFor="passNumber" className="font-semibold">
