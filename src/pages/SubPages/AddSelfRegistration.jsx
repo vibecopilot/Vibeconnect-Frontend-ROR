@@ -167,10 +167,16 @@ const AddSelfRegistration = () => {
     fetchHosts();
   }, [siteId, urlToken]);
 
-  const hostOptions = hosts.map((host) => ({
-    value: host.id,
-    label: host.full_name || host.name,
-  }));
+  const hostOptions = hosts.map((host) => {
+    const hostName = host.full_name || host.name || "";
+    const unitName = host.unit_name || "";
+    const label = host.display_name || (unitName ? `${unitName}-${hostName}` : hostName);
+    return {
+      value: host.id,
+      label,
+      searchText: `${unitName} ${hostName} ${label}`.toLowerCase(),
+    };
+  });
 
   const handleSubmit = async () => {
     if (!formData.visitorName || !formData.mobile || !formData.purpose) {
@@ -385,9 +391,15 @@ const AddSelfRegistration = () => {
             <Select
               options={hostOptions}
               placeholder={t.hostPlaceholder}
+              value={hostOptions.find((opt) => opt.value === formData.host) || null}
               onChange={(selectedOption) =>
-                setFormData({ ...formData, host: selectedOption?.value })
+                setFormData({ ...formData, host: selectedOption?.value || "" })
               }
+              filterOption={(option, inputValue) => {
+                const q = inputValue.trim().toLowerCase();
+                if (!q) return true;
+                return option.data.searchText.includes(q);
+              }}
               isSearchable
             />
           </div>
