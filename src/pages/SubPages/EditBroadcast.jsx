@@ -16,6 +16,7 @@ const EditBroadcast = () => {
   const [share, setShare] = useState("all");
   const themeColor = useSelector((state) => state.theme.color);
   const siteId = getItemInLocalStorage("SITEID");
+  const [existingAttachments, setExistingAttachments] = useState([]);
 
   const [selectedUnit, setSelectedUnit] = useState(null);
   const [units, setUnits] = useState([]);
@@ -62,17 +63,48 @@ const EditBroadcast = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [usersRes, unitsRes, broadcastRes] = await Promise.all([
-          getSetupUsers(),
-          getBuildings(),
-          getBroadcastDetails(id),
-        ]);
 
-        // --- Units ---
-        setUnits(unitsRes.data || []);
+        const [usersRes, unitsRes, broadcastRes] =
+          await Promise.all([
+            getSetupUsers(),
+            getBuildings(),
+            getBroadcastDetails(id),
+          ]);
 
-        // --- Members ---
-        const activeUsers = (usersRes.data || []).filter(
+        // Handle API response structures
+        const usersData = Array.isArray(usersRes.data)
+          ? usersRes.data
+          : usersRes.data?.data || [];
+
+        const unitsData = Array.isArray(unitsRes.data)
+          ? unitsRes.data
+          : unitsRes.data?.data || [];
+
+        const broadcast =
+          broadcastRes?.data?.notice ||
+          broadcastRes?.data?.data ||
+          broadcastRes?.data ||
+          broadcastRes;
+
+        if (!broadcast || !broadcast.id) {
+          toast.error("Broadcast details not found");
+          return;
+        }
+
+        // Buildings
+        setUnits(unitsData);
+
+        // All users
+        const allUsers = usersData.map((emp) => ({
+          id: emp.id,
+          name: `${emp.firstname || ""} ${emp.lastname || ""}`.trim(),
+          building_id: emp.building_id || emp.building?.id || null,
+          userSites: emp.user_sites || [],
+          building: emp.building || {},
+        }));
+
+        // Active users for selection
+        const activeUsers = usersData.filter(
           (emp) => emp.user_status === true
         );
 
@@ -91,44 +123,98 @@ const EditBroadcast = () => {
           value: emp.id,
           label: `${emp.firstname || ""} ${emp.lastname || ""}`.trim(),
         }));
+
         setUsers(usersFormatted);
 
-        // --- Pre-populate form from existing broadcast ---
-        const broadcast = broadcastRes.data;
-        if (broadcast) {
-          const sharedValue = broadcast.shared || "all";
-          setShare(sharedValue);
+        // Existing broadcast sharing type
+        const sharedValue = broadcast.shared || "all";
 
-          // Pre-select members if individual
-          // API returns `users` array with `user_id` field (not a flat user_ids string)
-          let prefilledUserIds = "";
-          if (sharedValue === "individual" && Array.isArray(broadcast.users) && broadcast.users.length > 0) {
-            const existingUserIds = broadcast.users.map((u) => u.user_id);
-            const preSelected = employeesList
-              .filter((m) => existingUserIds.includes(m.id))
-              .map((m) => ({ value: m.id, label: m.name }));
-            setSelectedMembers(preSelected);
-            prefilledUserIds = existingUserIds.join(",");
-          }
+        setShare(sharedValue);
 
-          setFormData({
-            site_id: siteId,
-            notice_title: broadcast.notice_title || "",
-            notice_discription: broadcast.notice_discription || "",
-            expiry_date: broadcast.expiry_date
-              ? new Date(broadcast.expiry_date)
-              : "",
-            user_ids: prefilledUserIds,
-            notice_image: [],
-            shared: sharedValue,
-            group_id: broadcast.group_id || "",
-            important: broadcast.important === true || broadcast.important === 1,
-            group_ids: broadcast.group_id ? String(broadcast.group_id) : "",
-            send_email: broadcast.send_email === true || broadcast.send_email === 1,
+        // Prefill individual users
+        let prefilledUserIds = "";
+        let preSelected = [];
+
+        if (
+          sharedValue === "individual" &&
+          Array.isArray(broadcast.users)
+        ) {
+          const existingUsers = broadcast.users;
+
+          prefilledUserIds = existingUsers
+            .map((user) => user.user_id)
+            .filter((userId) => userId != null)
+            .join(",");
+
+          preSelected = existingUsers.map((existingUser) => {
+            const matchedUser = allUsers.find(
+              (user) =>
+                String(user.id) ===
+                String(existingUser.user_id)
+            );
+
+            return {
+              value: existingUser.user_id,
+              label:
+                matchedUser?.name ||
+                existingUser.name ||
+                `User ${existingUser.user_id}`,
+            };
           });
+
+          setSelectedMembers(preSelected);
+        } else {
+          setSelectedMembers([]);
         }
+
+        // Existing attachments
+        setExistingAttachments(
+          Array.isArray(broadcast.notice_image)
+            ? broadcast.notice_image
+            : []
+        );
+
+        // Prefill form fields
+        setFormData({
+          site_id: broadcast.site_id || siteId,
+
+          notice_title: broadcast.notice_title || "",
+
+          notice_discription:
+            broadcast.notice_discription || "",
+
+          expiry_date: broadcast.expiry_date
+            ? new Date(broadcast.expiry_date)
+            : "",
+
+          user_ids: prefilledUserIds,
+
+          notice_image: [],
+
+          shared: sharedValue,
+
+          group_id: broadcast.group_id || "",
+
+          important:
+            broadcast.important === true ||
+            broadcast.important === 1 ||
+            broadcast.important === "1" ||
+            broadcast.important === "true",
+
+          group_ids:
+            broadcast.group_id != null
+              ? String(broadcast.group_id)
+              : "",
+
+          send_email:
+            broadcast.send_email === true ||
+            broadcast.send_email === 1 ||
+            broadcast.send_email === "1" ||
+            broadcast.send_email === "true",
+        });
+
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error fetching broadcast:", error);
         toast.error("Failed to load broadcast data");
       } finally {
         setLoading(false);
@@ -136,8 +222,7 @@ const EditBroadcast = () => {
     };
 
     fetchData();
-  }, [id]);
-
+  }, [id, siteId]);
   // Fetch groups when share === "groups"
   useEffect(() => {
     if (share === "groups") {
@@ -211,7 +296,29 @@ const EditBroadcast = () => {
   };
 
   const handleFileChange = (files, fieldName) => {
-    setFormData((p) => ({ ...p, [fieldName]: files }));
+    const selectedFiles = files
+      ? Array.from(files)
+      : [];
+
+    const allowedTypes = [
+      "application/pdf",
+      "image/jpeg",
+      "image/png",
+      "image/jpg",
+    ];
+
+    const validFiles = selectedFiles.filter((file) =>
+      allowedTypes.includes(file.type)
+    );
+
+    if (validFiles.length !== selectedFiles.length) {
+      toast.error("Only PDF, JPG, JPEG and PNG files are allowed");
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      [fieldName]: validFiles,
+    }));
   };
 
   const handleSelectGroupChange = (selectedOptions) => {
@@ -386,16 +493,15 @@ const EditBroadcast = () => {
                     {["all", "individual", "groups"].map((tab) => (
                       <h2
                         key={tab}
-                        className={`p-1 ${
-                          share === tab ? "bg-black text-white" : ""
-                        } rounded-full px-6 cursor-pointer border-2 border-black capitalize`}
+                        className={`p-1 ${share === tab ? "bg-black text-white" : ""
+                          } rounded-full px-6 cursor-pointer border-2 border-black capitalize`}
                         onClick={() => setShareTab(tab)}
                       >
                         {tab === "all"
                           ? "All"
                           : tab === "individual"
-                          ? "Individuals"
-                          : "Groups"}
+                            ? "Individuals"
+                            : "Groups"}
                       </h2>
                     ))}
                   </div>
@@ -495,16 +601,79 @@ const EditBroadcast = () => {
                 </div>
 
                 <div className="my-5">
+
                   <h2 className="border-b text-center text-xl border-black mb-6 font-bold">
                     Attachments
                   </h2>
+
+                  {/* Existing attachments */}
+                  {existingAttachments.length > 0 && (
+                    <div className="mb-4">
+
+                      <h3 className="font-semibold mb-2">
+                        Existing Attachments
+                      </h3>
+
+                      <div className="flex flex-wrap gap-3">
+
+                        {existingAttachments.map((file, index) => {
+                          const fileUrl = file.document_url || "";
+
+                          const isPdf =
+                            fileUrl.toLowerCase().includes(".pdf") ||
+                            fileUrl.toLowerCase().includes("application/pdf");
+
+                          return (
+                            <div
+                              key={file.id || index}
+                              className="border rounded-md p-3 flex items-center gap-3"
+                            >
+
+                              {isPdf ? (
+                                <div className="text-red-600 font-bold text-2xl">
+                                  PDF
+                                </div>
+                              ) : (
+                                <div className="text-blue-600 font-bold text-2xl">
+                                  IMG
+                                </div>
+                              )}
+
+                              <div className="flex flex-col">
+
+                                <span className="text-sm font-medium">
+                                  {isPdf ? "PDF Attachment" : "Image Attachment"}
+                                </span>
+
+                                <a
+                                  href={fileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-blue-600 text-sm underline"
+                                >
+                                  View Attachment
+                                </a>
+
+                              </div>
+
+                            </div>
+                          );
+                        })}
+
+                      </div>
+
+                    </div>
+                  )}
+
+                  {/* Upload new attachments */}
                   <FileInputBox
-                    fieldName={"notice_image"}
+                    fieldName="notice_image"
                     isMulti={true}
                     handleChange={(files) =>
                       handleFileChange(files, "notice_image")
                     }
                   />
+
                 </div>
               </div>
 

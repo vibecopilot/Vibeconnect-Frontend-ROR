@@ -288,21 +288,22 @@ function AssetDashboard() {
   const [site, setSite] = useState(false);
   const [siteData, setSiteData] = useState([]);
   const [selectedSites, setSelectedSites] = useState([]);
+  const [appliedSites, setAppliedSites] = useState([]);
   const navigate = useNavigate();
 
- const handleViewAsset = (record) => {
-  const assetId = record?.asset_id || record?.id;
+  const handleViewAsset = (record) => {
+    const assetId = record?.asset_id || record?.id;
 
-  if (!assetId) {
-    toast.error("Asset ID not found");
-    return;
-  }
+    if (!assetId) {
+      toast.error("Asset ID not found");
+      return;
+    }
 
-  navigate(`/assets/asset-details/${assetId}`);
-};
+    navigate(`/assets/asset-details/${assetId}`);
+  };
 
   const selectedSiteNames = siteData
-    .filter((s) => selectedSites.includes(s.id))
+    .filter((s) => appliedSites.includes(s.id))
     .map((s) => s.name);
 
   const [assetDetailPopup, setAssetDetailPopup] = useState({ open: false, title: "", records: [], loading: false, page: 1, totalPages: 1 });
@@ -388,14 +389,27 @@ function AssetDashboard() {
   }, []);
   const handleSelectAll = () => setSelectedSites(selectedSites.length === siteData.length ? [] : siteData.map((s) => s.id));
   const handleSiteCheckbox = (id) => setSelectedSites((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
-  const applySelection = () => fetchAllCounts(fmtDate(activeStartDate), fmtDate(activeEndDate), selectedSites);
+  const applySelection = () => {
+    setAppliedSites([...selectedSites]);
+
+    fetchAllCounts(
+      fmtDate(activeStartDate),
+      fmtDate(activeEndDate),
+      selectedSites
+    );
+
+    setSite(false);
+  };
   const resetSiteSelection = () => {
     setSelectedSites([]);
+    setAppliedSites([]);
+
     fetchAllCounts(
       fmtDate(activeStartDate),
       fmtDate(activeEndDate),
       []
     );
+
     setSite(false);
   };
   /* downloads — shared helper */
@@ -803,6 +817,19 @@ function AssetDashboard() {
               </div>
             )}
           </div>
+          <div className="flex-1 min-w-0 py-2 px-2 flex items-center gap-2 overflow-hidden">
+            {selectedSiteNames.length > 0 && (
+              <>
+                <span className="text-sm font-medium text-gray-700 whitespace-nowrap">
+                  Selected Sites:
+                </span>
+
+                <span className="text-sm font-medium text-gray-600 truncate">
+                  {selectedSiteNames.join(", ")}
+                </span>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Refresh + Filter */}
@@ -967,7 +994,7 @@ function AssetDashboard() {
         page={assetDetailPopup.page}
         totalPages={assetDetailPopup.totalPages}
         onPageChange={onAssetPageChange}
-      onView={handleViewAsset}
+        onView={handleViewAsset}
         columns={
           ["total_assets", "assets_in_use", "assets_in_breakdown"].includes(activeAssetFilter.countType)
             ? [

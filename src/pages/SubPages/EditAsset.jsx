@@ -51,6 +51,19 @@ const EditAsset = () => {
   const [aboveQrLogo, setAboveQrLogo] = useState(null);
   const [existingAboveLogoUrl, setExistingAboveLogoUrl] = useState("");
   const [removeAboveLogo, setRemoveAboveLogo] = useState(false);
+  const [existingAttachments, setExistingAttachments] = useState({
+    invoice: [],
+    insurance: [],
+    manuals: [],
+    others: [],
+  });
+  const [existingQrCodeUrl, setExistingQrCodeUrl] = useState("");
+  const [deletedAttachments, setDeletedAttachments] = useState({
+    purchase_invoices: [],
+    insurances: [],
+    manuals: [],
+    other_files: [],
+  });
   const [formData, setFormData] = useState({
     site_id: "",
     building_id: "",
@@ -121,6 +134,67 @@ const EditAsset = () => {
 
         setConsumptionData(initialConsumptionData);
         setExistingLogoUrl(details.data.logo_url || "");
+        setExistingAboveLogoUrl(details.data.above_logo_url || "");
+
+        setExistingQrCodeUrl(details.data.qr_code_image_url || "");
+
+        setExistingAttachments({
+          invoice: details.data.purchase_invoices || [],
+          insurance: details.data.insurances || [],
+          manuals: details.data.manuals || [],
+          others: details.data.other_files || [],
+        });
+
+        setDeletedAttachments({
+          purchase_invoices: [],
+          insurances: [],
+          manuals: [],
+          other_files: [],
+        });
+
+        setFormData((prevFormData) => ({
+          ...prevFormData,
+          ...details.data,
+
+          invoice: [],
+          insurance: [],
+          manuals: [],
+          others: [],
+
+          is_meter: details.data.is_meter || false,
+          warranty: details.data.warranty || false,
+          critical: details.data.critical || false,
+          breakdown: details.data.breakdown || false,
+        }));
+
+        const handleRemoveExistingAttachment = (fieldName, fileId) => {
+          const deleteFieldMap = {
+            invoice: "purchase_invoices",
+            insurance: "insurances",
+            manuals: "manuals",
+            others: "other_files",
+          };
+
+          const deleteField = deleteFieldMap[fieldName];
+
+          if (!deleteField) return;
+
+          // Remove attachment from the UI
+          setExistingAttachments((prev) => ({
+            ...prev,
+            [fieldName]: prev[fieldName].filter(
+              (file) => file.id !== fileId
+            ),
+          }));
+
+          // Store ID for backend deletion
+          setDeletedAttachments((prev) => ({
+            ...prev,
+            [deleteField]: [...prev[deleteField], fileId],
+          }));
+        };
+
+
         setExistingAboveLogoUrl(details.data.above_logo_url || "");
         // setFormData(details.data);
         setFormData((prevFormData) => ({
@@ -529,6 +603,66 @@ const EditAsset = () => {
 
   const handleConsumptionChange = (e) => {
     setConsumption(e.target.value);
+  };
+
+  const ExistingAttachments = ({
+    files = [],
+    onRemove,
+  }) => {
+    if (!files.length) return null;
+
+    return (
+      <div className="flex flex-wrap gap-3 my-3">
+        {files.map((file) => {
+          const fileUrl = file.document || file.url;
+          const fileName =
+            fileUrl?.split("/").pop()?.split("?")[0] || "Attachment";
+
+          const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(
+            fileName
+          );
+
+          return (
+            <div
+              key={file.id}
+              className="relative border rounded-lg p-2 w-36"
+            >
+              <button
+                type="button"
+                onClick={() => onRemove(file.id)}
+                className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1 z-10"
+                title="Remove attachment"
+              >
+                <IoClose size={16} />
+              </button>
+
+              <a
+                href={fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col items-center gap-2"
+              >
+                {isImage ? (
+                  <img
+                    src={fileUrl}
+                    alt={fileName}
+                    className="w-full h-20 object-contain"
+                  />
+                ) : (
+                  <div className="h-20 flex items-center justify-center">
+                    <span className="text-3xl">📄</span>
+                  </div>
+                )}
+
+                <span className="text-xs text-center break-all line-clamp-2">
+                  {decodeURIComponent(fileName)}
+                </span>
+              </a>
+            </div>
+          );
+        })}
+      </div>
+    );
   };
 
   // Consumption
@@ -1731,36 +1865,76 @@ const EditAsset = () => {
               <p className="border-b border-black my-1 font-semibold">
                 Purchase Invoice
               </p>
+
+              <ExistingAttachments
+                files={existingAttachments.invoice}
+                onRemove={(fileId) =>
+                  handleRemoveExistingAttachment("invoice", fileId)
+                }
+              />
+
               <FileInputBox
-                handleChange={(files) => handleFileChange(files, "invoice")}
-                fieldName={"invoice"}
+                handleChange={(files) =>
+                  handleFileChange(files, "invoice")
+                }
+                fieldName="invoice"
               />
             </div>
             <div>
               <p className="border-b border-black my-1 font-semibold">
                 Insurance Details
               </p>
+
+              <ExistingAttachments
+                files={existingAttachments.insurance}
+                onRemove={(fileId) =>
+                  handleRemoveExistingAttachment("insurance", fileId)
+                }
+              />
+
               <FileInputBox
-                handleChange={(files) => handleFileChange(files, "insurance")}
-                fieldName={"insurance"}
+                handleChange={(files) =>
+                  handleFileChange(files, "insurance")
+                }
+                fieldName="insurance"
               />
             </div>
             <div>
               <p className="border-b border-black my-1 font-semibold">
                 Manuals
               </p>
+
+              <ExistingAttachments
+                files={existingAttachments.manuals}
+                onRemove={(fileId) =>
+                  handleRemoveExistingAttachment("manuals", fileId)
+                }
+              />
+
               <FileInputBox
-                handleChange={(files) => handleFileChange(files, "manuals")}
-                fieldName={"manuals"}
+                handleChange={(files) =>
+                  handleFileChange(files, "manuals")
+                }
+                fieldName="manuals"
               />
             </div>
             <div>
               <p className="border-b border-black my-1 font-semibold">
                 Other Files
               </p>
+
+              <ExistingAttachments
+                files={existingAttachments.others}
+                onRemove={(fileId) =>
+                  handleRemoveExistingAttachment("others", fileId)
+                }
+              />
+
               <FileInputBox
-                handleChange={(files) => handleFileChange(files, "others")}
-                fieldName={"others"}
+                handleChange={(files) =>
+                  handleFileChange(files, "others")
+                }
+                fieldName="others"
                 isMulti={true}
               />
             </div>

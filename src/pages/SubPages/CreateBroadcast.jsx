@@ -176,17 +176,17 @@ const CreateBroadcast = () => {
 
       const residentType = String(
         site?.resident_type ??
-          site?.residentType ??
-          site?.resident_status ??
-          site?.residentStatus ??
-          site?.relation ??
-          site?.user_type ??
-          site?.userType ??
-          site?.member_type ??
-          site?.memberType ??
-          site?.occupancy_type ??
-          site?.occupancyType ??
-          ""
+        site?.residentType ??
+        site?.resident_status ??
+        site?.residentStatus ??
+        site?.relation ??
+        site?.user_type ??
+        site?.userType ??
+        site?.member_type ??
+        site?.memberType ??
+        site?.occupancy_type ??
+        site?.occupancyType ??
+        ""
       )
         .toLowerCase()
         .trim();
@@ -302,12 +302,12 @@ const CreateBroadcast = () => {
 
     const nextFilters = alreadySelected
       ? selectedFilters.filter(
-          (filter) =>
-            !(
-              filter.type === option.type &&
-              String(filter.value) === String(option.value)
-            )
-        )
+        (filter) =>
+          !(
+            filter.type === option.type &&
+            String(filter.value) === String(option.value)
+          )
+      )
       : [...selectedFilters, option];
 
     setSelectedFilters(nextFilters);
@@ -389,9 +389,30 @@ const CreateBroadcast = () => {
   };
 
   const handleFileChange = (files, fieldName) => {
-    setFormData((p) => ({
-      ...p,
-      [fieldName]: files,
+    const selectedFiles = Array.isArray(files)
+      ? files
+      : files
+        ? Array.from(files)
+        : [];
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/jpg",
+      "application/pdf",
+    ];
+
+    const validFiles = selectedFiles.filter((file) =>
+      allowedTypes.includes(file.type)
+    );
+
+    if (validFiles.length !== selectedFiles.length) {
+      toast.error("Only JPG, PNG and PDF files are allowed");
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      [fieldName]: validFiles,
     }));
   };
 
@@ -673,11 +694,10 @@ const CreateBroadcast = () => {
                     ].map((tab) => (
                       <h2
                         key={tab}
-                        className={`p-1 ${
-                          share === tab
+                        className={`p-1 ${share === tab
                             ? "bg-black text-white"
                             : ""
-                        } rounded-full px-6 cursor-pointer border-2 border-black capitalize`}
+                          } rounded-full px-6 cursor-pointer border-2 border-black capitalize`}
                         onClick={() =>
                           setShareTab(tab)
                         }
@@ -685,8 +705,8 @@ const CreateBroadcast = () => {
                         {tab === "all"
                           ? "All"
                           : tab === "individual"
-                          ? "Individuals"
-                          : "Groups"}
+                            ? "Individuals"
+                            : "Groups"}
                       </h2>
                     ))}
 
@@ -818,9 +838,9 @@ const CreateBroadcast = () => {
                                       selectedFilters.some(
                                         (filter) =>
                                           filter.type ===
-                                            option.type &&
+                                          option.type &&
                                           filter.value ===
-                                            option.value
+                                          option.value
                                       );
 
                                     return (
@@ -832,11 +852,10 @@ const CreateBroadcast = () => {
                                             option
                                           )
                                         }
-                                        className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${
-                                          selected
+                                        className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${selected
                                             ? "bg-gray-50"
                                             : ""
-                                        }`}
+                                          }`}
                                       >
 
                                         <span
@@ -883,13 +902,13 @@ const CreateBroadcast = () => {
                                       selectedFilters.some(
                                         (filter) =>
                                           filter.type ===
-                                            "tower" &&
+                                          "tower" &&
                                           Number(
                                             filter.value
                                           ) ===
-                                            Number(
-                                              unit.id
-                                            )
+                                          Number(
+                                            unit.id
+                                          )
                                       );
 
                                     return (
@@ -901,11 +920,10 @@ const CreateBroadcast = () => {
                                             towerOption
                                           )
                                         }
-                                        className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${
-                                          selected
+                                        className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${selected
                                             ? "bg-gray-50"
                                             : ""
-                                        }`}
+                                          }`}
                                       >
 
                                         <span className="w-3 h-3 rounded-full bg-lime-400" />
@@ -988,7 +1006,7 @@ const CreateBroadcast = () => {
                                   }{" "}
                                   member
                                   {filteredMembers.length ===
-                                  1
+                                    1
                                     ? ""
                                     : "s"}{" "}
                                   found
@@ -1039,6 +1057,7 @@ const CreateBroadcast = () => {
                   <FileInputBox
                     fieldName="notice_image"
                     isMulti={true}
+                    fileType=".png,.jpg,.jpeg,.pdf,application/pdf,image/*"
                     handleChange={(files) =>
                       handleFileChange(
                         files,

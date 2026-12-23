@@ -122,10 +122,10 @@ const EventDetails = () => {
 
         const ids = parseIds(
           eventDetails?.user_ids ||
-            eventDetails?.event_user_ids ||
-            eventDetails?.shared_user_ids ||
-            eventDetails?.event?.user_ids ||
-            [],
+          eventDetails?.event_user_ids ||
+          eventDetails?.shared_user_ids ||
+          eventDetails?.event?.user_ids ||
+          [],
         );
 
         if (ids.length === 0) {
@@ -181,12 +181,12 @@ const EventDetails = () => {
 
         const ids = parseIds(
           eventDetails?.group_ids ||
-            eventDetails?.event_group_ids ||
-            eventDetails?.shared_group_ids ||
-            eventDetails?.group_id ||
-            eventDetails?.event?.group_ids ||
-            eventDetails?.event?.group_id ||
-            [],
+          eventDetails?.event_group_ids ||
+          eventDetails?.shared_group_ids ||
+          eventDetails?.group_id ||
+          eventDetails?.event?.group_ids ||
+          eventDetails?.event?.group_id ||
+          [],
         );
 
         if (ids.length === 0) {
@@ -262,9 +262,8 @@ const EventDetails = () => {
         <div className="my-2 mb-10 border-2 p-2 rounded-md border-gray-400">
           <div className="my-5 flex flex-col sm:grid gap-2 grid-cols-12 border-2 sm:mx-5 p-2 rounded-md border-gray-400">
             <div
-              className={`py-2 px-4 rounded-md bg-blue-50 ${
-                firstDocPath ? "col-span-6" : "col-span-10"
-              }`}
+              className={`py-2 px-4 rounded-md bg-blue-50 ${firstDocPath ? "col-span-6" : "col-span-10"
+                }`}
             >
               <h1 className="text-2xl font-semibold text-center">
                 {showValue(eventDetails?.event_name)}
@@ -325,31 +324,90 @@ const EventDetails = () => {
                 </div>
               </div>
             </div>
-            {/* Event Images */}
+            {/* Event Images / Attachments */}
             <div className="col-span-4 flex flex-col">
-              <h2 className="text-lg font-semibold mb-2 mx-28">Event Images</h2>
+              <h2 className="text-lg font-semibold mb-3 text-center">
+                Event Attachments
+              </h2>
 
-              <div className="flex flex-wrap gap-3">
-                {Array.isArray(eventDetails?.event_images) &&
-                eventDetails?.event_images.length > 0 ? (
-                  eventDetails?.event_images
-                    .filter(
-                      (img) =>
-                        img && typeof img === "object" && img.document_url,
-                    )
-                    .map((img, idx) => (
-                      <img
-                        key={idx}
-                        src={ img.document_url}
-                        alt={`attachment-${idx}`}
-                        className="w-96 h-52 object-cover rounded border cursor-pointer hover:scale-105 transition mx-6"
-                        onClick={() =>
-                          window.open( img.document_url, "_blank")
-                        }
-                      />
-                    ))
+              <div className="flex flex-wrap gap-4 justify-center">
+                {attachments.length > 0 ? (
+                  attachments.map((file, idx) => {
+                    const fileUrl =
+                      typeof file === "string"
+                        ? file
+                        : file?.document_url ||
+                        file?.document ||
+                        file?.url ||
+                        file?.file ||
+                        "";
+
+                    if (!fileUrl) return null;
+
+                    const fileName = getFileName(fileUrl);
+                    const imageFile = isImage(fileName);
+                    const pdfFile = /\.pdf$/i.test(fileName);
+
+                    return (
+                      <div
+                        key={file?.id || idx}
+                        className="border rounded-lg p-2 shadow-sm bg-white w-full max-w-md"
+                      >
+                        {imageFile ? (
+                          <img
+                            src={fileUrl}
+                            alt={fileName || `Event attachment ${idx + 1}`}
+                            className="w-full h-52 object-contain rounded cursor-pointer"
+                            onClick={() => window.open(fileUrl, "_blank")}
+                          />
+                        ) : pdfFile ? (
+                          <>
+                            <div className="flex items-center gap-3 mb-2">
+                              <FaRegFileAlt className="text-red-500 text-3xl" />
+
+                              <div className="min-w-0">
+                                <p className="font-medium truncate">
+                                  {fileName}
+                                </p>
+                                <p className="text-sm text-gray-500">
+                                  PDF Document
+                                </p>
+                              </div>
+                            </div>
+
+                            <iframe
+                              src={fileUrl}
+                              title={fileName}
+                              className="w-full h-52 border rounded"
+                            />
+
+                            <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block text-center mt-2 text-blue-600 underline"
+                            >
+                              View PDF
+                            </a>
+                          </>
+                        ) : (
+                          <a
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-blue-600 p-4"
+                          >
+                            <FaRegFileAlt className="text-2xl" />
+                            {fileName || "View Attachment"}
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })
                 ) : (
-                  <span className="text-gray-500">No images available</span>
+                  <span className="text-gray-500">
+                    No attachments available
+                  </span>
                 )}
               </div>
             </div>
@@ -361,11 +419,11 @@ const EventDetails = () => {
               {eventDetails?.qr_code ? (
                 <div className="border-dotted border-2 rounded-md border-gray-400 mr-11">
                   <img
-                    src={ eventDetails.qr_code}
+                    src={eventDetails.qr_code}
                     alt="Event QR Code"
                     className="w-96 h-52 cursor-pointer mr-32"
                     onClick={() =>
-                      window.open( eventDetails.qr_code, "_blank")
+                      window.open(eventDetails.qr_code, "_blank")
                     }
                   />
                 </div>
@@ -440,27 +498,27 @@ const EventDetails = () => {
               )}
             </div>
 
-           <div>
-  <h1 className="text-xl font-semibold">Feedback</h1>
-  <div className="border-dotted border-2 rounded-md border-gray-400 p-2 text-black">
-    {showValue(
-      eventDetails?.feedback ||
-      eventDetails?.event_feedback ||
-      eventDetails?.event?.feedback ||
-      eventDetails?.event?.event_feedback ||
-      (eventDetails?.event_feedbacks?.length > 0
-        ? eventDetails.event_feedbacks
-            .map((f) => f.comment || f.feedback)
-            .join(", ")
-        : null) ||
-      (eventDetails?.event?.event_feedbacks?.length > 0
-        ? eventDetails.event.event_feedbacks
-            .map((f) => f.comment || f.feedback)
-            .join(", ")
-        : null)
-    )}
-  </div>
-</div>
+            <div>
+              <h1 className="text-xl font-semibold">Feedback</h1>
+              <div className="border-dotted border-2 rounded-md border-gray-400 p-2 text-black">
+                {showValue(
+                  eventDetails?.feedback ||
+                  eventDetails?.event_feedback ||
+                  eventDetails?.event?.feedback ||
+                  eventDetails?.event?.event_feedback ||
+                  (eventDetails?.event_feedbacks?.length > 0
+                    ? eventDetails.event_feedbacks
+                      .map((f) => f.comment || f.feedback)
+                      .join(", ")
+                    : null) ||
+                  (eventDetails?.event?.event_feedbacks?.length > 0
+                    ? eventDetails.event.event_feedbacks
+                      .map((f) => f.comment || f.feedback)
+                      .join(", ")
+                    : null)
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
