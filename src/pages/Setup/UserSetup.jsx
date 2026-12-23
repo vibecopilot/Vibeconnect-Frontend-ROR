@@ -31,6 +31,7 @@ import {
   FaPaperclip,
   FaAndroid,
   FaApple,
+  FaArrowDown,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { BiEdit, BiUserCheck } from "react-icons/bi";
@@ -852,17 +853,15 @@ const UserSetup = () => {
       u.user_type !== "pms_admin"
   ).length;
 
-  // Owner count based on selected site's ownership
-  const ownerCount = users.filter((user) =>
-    Array.isArray(user.user_sites) &&
-    user.user_sites.some(
-      (site) =>
-        String(site.site_id) === String(activeSiteId) &&
-        String(site.ownership || "").toLowerCase() === "owner"
-    )
-  ).length;
+  const isUserDownloaded = (user) => {
+    return (
+      user.is_downloaded === true ||
+      String(user.is_downloaded).toLowerCase() === "true" ||
+      String(user.is_downloaded) === "1"
+    );
+  };
 
-  // Tenant count based on selected site's ownership
+  // Tenant registered count
   const tenantCount = users.filter((user) =>
     Array.isArray(user.user_sites) &&
     user.user_sites.some(
@@ -872,15 +871,61 @@ const UserSetup = () => {
     )
   ).length;
 
-// Employee count based on selected site's ownership
-const employeeCount = users.filter((user) =>
-  Array.isArray(user.user_sites) &&
-  user.user_sites.some(
-    (site) =>
-      String(site.site_id) === String(activeSiteId) &&
-      String(site.ownership || "").toLowerCase() === "employee"
-  )
-).length;
+  // Owner registered count
+  const ownerCount = users.filter((user) =>
+    Array.isArray(user.user_sites) &&
+    user.user_sites.some(
+      (site) =>
+        String(site.site_id) === String(activeSiteId) &&
+        String(site.ownership || "").toLowerCase() === "owner"
+    )
+  ).length;
+
+  // Employee registered count
+  const employeeCount = users.filter((user) =>
+    Array.isArray(user.user_sites) &&
+    user.user_sites.some(
+      (site) =>
+        String(site.site_id) === String(activeSiteId) &&
+        String(site.ownership || "").toLowerCase() === "employee"
+    )
+  ).length;
+
+
+  // Tenant app downloaded count
+  const tenantDownloadCount = users.filter((user) =>
+    isUserDownloaded(user) &&
+    Array.isArray(user.user_sites) &&
+    user.user_sites.some(
+      (site) =>
+        String(site.site_id) === String(activeSiteId) &&
+        String(site.ownership || "").toLowerCase() === "tenant"
+    )
+  ).length;
+
+
+  // Owner app downloaded count
+  const ownerDownloadCount = users.filter((user) =>
+    isUserDownloaded(user) &&
+    Array.isArray(user.user_sites) &&
+    user.user_sites.some(
+      (site) =>
+        String(site.site_id) === String(activeSiteId) &&
+        String(site.ownership || "").toLowerCase() === "owner"
+    )
+  ).length;
+
+
+  // Employee app downloaded count
+  const employeeDownloadCount = users.filter((user) =>
+    isUserDownloaded(user) &&
+    Array.isArray(user.user_sites) &&
+    user.user_sites.some(
+      (site) =>
+        String(site.site_id) === String(activeSiteId) &&
+        String(site.ownership || "").toLowerCase() === "employee"
+    )
+  ).length;
 
   const totalUsersCount =
     approvedCount + pendingCount + rejectedCount;
@@ -1217,20 +1262,23 @@ const employeeCount = users.filter((user) =>
     // },
     {
       title: "Tenant Register",
-      value: tenantCount || 0,
-      icon: <MdApartment size={22} />,
+      value: tenantCount,
+      downloadCount: tenantDownloadCount,
+      icon: <MdApartment size={20} />,
       bg: "bg-orange-400 text-white",
     },
     {
       title: "Owner Register",
-      value: ownerCount || 0,
-      icon: <BiUserCheck size={22} />,
+      value: ownerCount,
+      downloadCount: ownerDownloadCount,
+      icon: <BiUserCheck size={20} />,
       bg: "bg-pink-400 text-white",
     },
     {
       title: "Employee Register",
-      value: employeeCount || 0,
-      icon: <FaUsers size={22} />,
+      value: employeeCount,
+      downloadCount: employeeDownloadCount,
+      icon: <FaUsers size={20} />,
       bg: "bg-purple-400 text-white",
     },
     {
@@ -1402,9 +1450,10 @@ const employeeCount = users.filter((user) =>
               {dashboardCards.map((card, index) => (
                 <div
                   key={index}
-                  className={`bg-gradient-to-r ${card.bg} rounded-xl p-3 shadow-lg hover:scale-90 transform transition duration-300`}
+                  className={`relative bg-gradient-to-r ${card.bg} rounded-xl p-3 shadow-lg hover:scale-95 transform transition duration-300`}
                 >
                   <div className="flex justify-between items-center h-[70px]">
+                    {/* Left side: title and count */}
                     <div>
                       <h3 className="text-sm font-medium opacity-90">
                         {card.title}
@@ -1415,8 +1464,25 @@ const employeeCount = users.filter((user) =>
                       </p>
                     </div>
 
-                    <div className="opacity-90">
-                      {card.icon}
+                    {/* Right side: icon and download count */}
+                    <div className="flex flex-col items-end justify-between self-stretch shrink-0 gap-1">
+                      <div className="opacity-90">
+                        {card.icon}
+                      </div>
+                      {card.downloadCount !== undefined && (
+                        <div
+                          title={`App Downloads: ${card.downloadCount}`}
+                          className="flex items-center justify-center gap-1
+                           rounded-md bg-white/30
+                           px-1.5 py-1
+                           sm:px-2 sm:py-1
+                           text-[9px] sm:text-[10px] lg:text-xs
+                           font-bold whitespace-nowrap"
+                        >
+                          App:
+                          <span>{card.downloadCount}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

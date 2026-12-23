@@ -40,7 +40,7 @@ const CreateEvent = () => {
   const [selectedMembers, setSelectedMembers] = useState([]);
 
   const [units, setUnits] = useState([]);
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
   /*
    * Same filter state/logic as CreateBroadcast
    */
@@ -530,164 +530,99 @@ const CreateEvent = () => {
    * Create Event
    */
   const handleCreateEvent = async () => {
+    if (isSubmitting) return;
+
     if (
-      formData.event_name === "" ||
+      !formData.event_name.trim() ||
       !formData.start_date_time
     ) {
-      return toast.error(
-        "All fields are Required"
-      );
+      return toast.error("Event title and start date are required");
+    }
+
+    if (
+      formData.end_date_time &&
+      formData.end_date_time < formData.start_date_time
+    ) {
+      return toast.error("End date must be after start date");
     }
 
     try {
-      toast.loading(
-        "Creating Event Please Wait!",
-        {
-          id: "createEvent",
-        }
-      );
+      setIsSubmitting(true);
+
+      toast.loading("Creating event, please wait...", {
+        id: "createEvent",
+      });
 
       const formDataSend = new FormData();
 
-      formDataSend.append(
-        "event[site_id]",
-        formData.site_id
-      );
-
-      formDataSend.append(
-        "event[event_name]",
-        formData.event_name
-      );
-
-      /*
-       * Backend expects "discription"
-       * Keep existing API field.
-       */
-      formDataSend.append(
-        "event[discription]",
-        formData.description || ""
-      );
+      formDataSend.append("event[site_id]", formData.site_id);
+      formDataSend.append("event[event_name]", formData.event_name);
+      formDataSend.append("event[discription]", formData.description || "");
 
       formDataSend.append(
         "event[start_date_time]",
-        formatDateTime(
-          formData.start_date_time
-        )
+        formatDateTime(formData.start_date_time)
       );
 
       formDataSend.append(
         "event[end_date_time]",
-        formatDateTime(
-          formData.end_date_time
-        )
+        formatDateTime(formData.end_date_time)
       );
 
-      formDataSend.append(
-        "event[venue]",
-        formData.venue
-      );
-
+      formDataSend.append("event[venue]", formData.venue || "");
       formDataSend.append(
         "event[email_enabled]",
-        formData.email_enabled
-          ? "true"
-          : "false"
+        formData.email_enabled ? "true" : "false"
       );
-
       formDataSend.append(
         "event[rsvp_enabled]",
-        formData.rsvp_enabled
-          ? "true"
-          : "false"
+        formData.rsvp_enabled ? "true" : "false"
       );
-
       formDataSend.append(
         "event[important]",
         formData.important ? "1" : "0"
       );
-
-      formDataSend.append(
-        "event[shared]",
-        share
-      );
+      formDataSend.append("event[shared]", share);
 
       if (share === "individual") {
-        formDataSend.append(
-          "event[user_ids]",
-          formData.user_ids
-        );
-
-        formDataSend.append(
-          "event[group_id]",
-          ""
-        );
+        formDataSend.append("event[user_ids]", formData.user_ids || "");
+        formDataSend.append("event[group_id]", "");
       } else if (share === "groups") {
-        formDataSend.append(
-          "event[group_id]",
-          formData.group_id
-        );
-
-        formDataSend.append(
-          "event[user_ids]",
-          ""
-        );
+        formDataSend.append("event[group_id]", formData.group_id || "");
+        formDataSend.append("event[user_ids]", "");
       } else {
-        /*
-         * All users
-         */
-        const allUserIds = users
-          .map((user) => user.value)
-          .join(",");
-
         formDataSend.append(
           "event[user_ids]",
-          allUserIds
+          users.map((user) => user.value).join(",")
         );
-
-        formDataSend.append(
-          "event[group_id]",
-          ""
-        );
+        formDataSend.append("event[group_id]", "");
       }
 
-      /*
-       * Attach event images
-       */
-      if (
-        formData.event_images &&
-        formData.event_images.length > 0
-      ) {
-        formData.event_images.forEach(
-          (file) => {
-            if (file instanceof File) {
-              formDataSend.append(
-                "attachfiles[]",
-                file
-              );
-            }
-          }
-        );
-      }
+      // Append attachments
+      (formData.event_images || []).forEach((file) => {
+        if (file instanceof File) {
+          formDataSend.append("attachfiles[]", file);
+        }
+      });
 
       await postEvents(formDataSend);
 
-      toast.success(
-        "Event Created Successfully",
-        {
-          id: "createEvent",
-        }
-      );
+      toast.success("Event Created Successfully", {
+        id: "createEvent",
+      });
 
       navigate("/communication/events");
+
     } catch (error) {
-      console.error(error);
+      console.error("Create Event Error:", error);
 
       toast.error(
-        "Failed to create event",
-        {
-          id: "createEvent",
-        }
+        error?.response?.data?.message || "Failed to create event",
+        { id: "createEvent" }
       );
+
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -705,9 +640,23 @@ const CreateEvent = () => {
       fileArray = [files];
     }
 
+    const allowedTypes = [
+      "image/png",
+      "image/jpeg",
+      "application/pdf",
+    ];
+
+    const validFiles = fileArray.filter((file) =>
+      allowedTypes.includes(file.type)
+    );
+
+    if (validFiles.length !== fileArray.length) {
+      toast.error("Only PNG, JPG, JPEG and PDF files are allowed");
+    }
+
     setFormData((prev) => ({
       ...prev,
-      event_images: fileArray,
+      event_images: validFiles,
     }));
   };
 
@@ -900,8 +849,8 @@ const CreateEvent = () => {
                     <h2
                       key={tab}
                       className={`p-1 ${share === tab
-                          ? "bg-black text-white"
-                          : ""
+                        ? "bg-black text-white"
+                        : ""
                         } rounded-full px-6 cursor-pointer border-2 border-black capitalize`}
                       onClick={() =>
                         setShareTab(tab)
@@ -1069,8 +1018,8 @@ const CreateEvent = () => {
                                         )
                                       }
                                       className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${selected
-                                          ? "bg-gray-50"
-                                          : ""
+                                        ? "bg-gray-50"
+                                        : ""
                                         }`}
                                     >
 
@@ -1139,8 +1088,8 @@ const CreateEvent = () => {
                                         )
                                       }
                                       className={`w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-gray-50 ${selected
-                                          ? "bg-gray-50"
-                                          : ""
+                                        ? "bg-gray-50"
+                                        : ""
                                         }`}
                                     >
 
@@ -1401,10 +1350,9 @@ const CreateEvent = () => {
 
               <FileInputBox
                 fieldName="event_images"
-                handleChange={
-                  handleFileAttachment
-                }
-                fileType="image/*"
+                handleChange={handleFileAttachment}
+                // fileType=".png,.jpg,.jpeg,.pdf"
+                accept=".jpg,.jpeg,.png,.pdf"
               />
 
             </div>
@@ -1426,14 +1374,28 @@ const CreateEvent = () => {
               </button>
 
               <button
+                type="button"
+                disabled={isSubmitting}
                 style={{
                   background: themeColor,
                 }}
-                className="text-white p-2 rounded-md flex items-center gap-2 px-4"
+                className={`text-white p-2 rounded-md flex items-center gap-2 px-4 ${isSubmitting
+                    ? "opacity-60 cursor-not-allowed"
+                    : ""
+                  }`}
                 onClick={handleCreateEvent}
               >
-                <FaCheck />
-                Submit
+                {isSubmitting ? (
+                  <>
+                    <span className="animate-spin border-2 border-white border-t-transparent rounded-full w-4 h-4" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <FaCheck />
+                    Submit
+                  </>
+                )}
               </button>
 
             </div>

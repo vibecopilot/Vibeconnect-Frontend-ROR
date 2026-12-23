@@ -58,7 +58,21 @@ const statusIcon = (status = "") => {
   return <FaClock />;
 };
 
-const normalizeStatus = (s) => String(s || "unknown").toLowerCase();
+const normalizeStatus = (status = "") => {
+  const value = String(status || "unknown")
+    .toLowerCase()
+    .trim();
+
+  if (value === "complete" || value === "completed") {
+    return "completed";
+  }
+
+  if (value === "in_progress" || value === "inprogress") {
+    return "inprogress";
+  }
+
+  return value;
+};
 
 /** ✅ Download helper (CSV -> Excel openable) */
 const downloadCSV = (rows, filename = "ppm_calendar.csv") => {
@@ -104,10 +118,6 @@ function PPMCalendarDashboard() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // all | pending | inprogress | complete | overdue
   const [view, setView] = useState("dayGridMonth"); // dayGridMonth | timeGridWeek | timeGridDay
-
-  // ✅ Prevent duplicate API calls
-  const [currentStart, setCurrentStart] = useState(null);
-  const [currentEnd, setCurrentEnd] = useState(null);
 
   // ✅ Reference to control FullCalendar API
   const calendarRef = useRef(null);
@@ -167,26 +177,35 @@ function PPMCalendarDashboard() {
   //     }
   //   }, []);
 
-  const fetchCalendarEvents = React.useCallback(async (startStr, endStr) => {
-    if (!startStr || !endStr) return;
+ const fetchCalendarEvents = React.useCallback(async (startStr, endStr) => {
+  if (!startStr || !endStr) return;
 
-    try {
-      // This calendar filters, counts and exports the full date-range dataset,
-      // so fetch every page in 15-record chunks.
-      const rawList = await fetchAllPages((page) =>
-        getCalendarActivities(startStr, endStr, null, page)
-      );
+  try {
+    const response = await fetchAllPages((page) =>
+      getCalendarActivities(startStr, endStr, null, page)
+    );
 
-      const parseDate = (val) => {
-        if (!val) return null;
+    // Support both array and API object responses.
+    const rawList = Array.isArray(response)
+      ? response
+      : response?.activities ||
+        response?.data?.activities ||
+        response?.data ||
+        [];
 
-        const d = new Date(val);
-        return isNaN(d.getTime()) ? null : d;
-      };
+    const parseDate = (value) => {
+      if (!value) return null;
 
-      const formattedEvents = rawList.map((ev, idx) => {
-        const start = parseDate(ev.start_time);
-        const end = parseDate(ev.end_time);
+      const date = new Date(value);
+      return isNaN(date.getTime()) ? null : date;
+    };
+
+    const formattedEvents = rawList
+      .map((ev, idx) => {
+        const start = parseDate(ev?.start_time);
+        const end = parseDate(ev?.end_time);
+
+        if (!start) return null;
 
         return {
           id: String(ev?.id ?? idx),
@@ -195,33 +214,54 @@ function PPMCalendarDashboard() {
           end,
           extendedProps: {
             assignTo: ev?.assigned_to_name || "—",
-            status: normalizeStatus(ev?.status ?? ""),
+            status: normalizeStatus(ev?.status),
             raw: ev,
-            startStr: start ? start.toISOString() : "",
+            startStr: start.toISOString(),
             endStr: end ? end.toISOString() : "",
           },
         };
-      });
+      })
+      .filter(Boolean);
 
-      setEvents(formattedEvents);
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to load calendar");
-    }
-  }, []);
-  const handleDatesSet = React.useCallback(
-    (arg) => {
-      if (arg?.view?.currentStart && arg?.view?.currentEnd) {
-        const startStr = arg.view.currentStart.toISOString().slice(0, 10);
-        const endStr = arg.view.currentEnd.toISOString().slice(0, 10);
-        if (startStr === currentStart && endStr === currentEnd) return;
-        setCurrentStart(startStr);
-        setCurrentEnd(endStr);
-        fetchCalendarEvents(startStr, endStr);
-      }
-    },
-    [fetchCalendarEvents, currentStart, currentEnd]
-  );
+    setEvents(formattedEvents);
+  } catch (error) {
+    console.error("Calendar API error:", error);
+    toast.error("Failed to load calendar");
+  }
+}, []);
+
+
+const formatLocalDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const handleDatesSet = React.useCallback(
+  (arg) => {
+    const startStr = formatLocalDate(arg.view.currentStart);
+
+    // FullCalendar currentEnd is exclusive, so subtract one day.
+    const actualEndDate = new Date(arg.view.currentEnd);
+    actualEndDate.setDate(actualEndDate.getDate() - 1);
+
+    const endStr = formatLocalDate(actualEndDate);
+
+    const lastRange = lastRangeRef.current;
+
+    if (lastRange.start === startStr && lastRange.end === endStr) return;
+
+    lastRangeRef.current = {
+      start: startStr,
+      end: endStr,
+    };
+
+    fetchCalendarEvents(startStr, endStr);
+  },
+  [fetchCalendarEvents]
+);
 
   const handleDateClick = (arg) => {
     const clickedDate = arg.dateStr; // YYYY-MM-DD
@@ -250,33 +290,74 @@ function PPMCalendarDashboard() {
     }
   }, [view]);
 
-  const filteredEvents = useMemo(() => {
-    const q = search.trim().toLowerCase();
+ // First apply search filter only.
+// Do not apply status filter here.
+const searchedEvents = useMemo(() => {
+  const q = search.trim().toLowerCase();
 
-    return (events || []).filter((e) => {
-      const title = String(e?.title || "").toLowerCase();
-      const assignTo = String(e?.extendedProps?.assignTo || "").toLowerCase();
-      const status = normalizeStatus(e?.extendedProps?.status);
+  return events.filter((event) => {
+    const title = String(event?.title || "").toLowerCase();
 
-      const matchesSearch = !q || title.includes(q) || assignTo.includes(q);
-      const matchesStatus =
-        statusFilter === "all" ? true : status === statusFilter;
+    const assignTo = String(
+      event?.extendedProps?.assignTo || ""
+    ).toLowerCase();
 
-      return matchesSearch && matchesStatus;
-    });
-  }, [events, search, statusFilter]);
+    return (
+      !q ||
+      title.includes(q) ||
+      assignTo.includes(q)
+    );
+  });
+}, [events, search]);
 
-  const counts = useMemo(() => {
-    const c = { all: filteredEvents.length, pending: 0, inprogress: 0, complete: 0, overdue: 0 };
-    filteredEvents.forEach((e) => {
-      const s = normalizeStatus(e?.extendedProps?.status);
-      if (s === "pending") c.pending += 1;
-      else if (s === "inprogress" || s === "in_progress") c.inprogress += 1;
-      else if (s === "complete" || s === "completed") c.complete += 1;
-      else if (s === "overdue") c.overdue += 1;
-    });
-    return c;
-  }, [filteredEvents]);
+// Calculate status counts from all searched activities
+// in the currently loaded Month / Week / Day date range.
+const counts = useMemo(() => {
+  const result = {
+    all: searchedEvents.length,
+    pending: 0,
+    inprogress: 0,
+    complete: 0,
+    overdue: 0,
+  };
+
+  searchedEvents.forEach((event) => {
+    const status = normalizeStatus(
+      event?.extendedProps?.status
+    );
+
+    if (status === "pending") {
+      result.pending++;
+    } else if (status === "inprogress") {
+      result.inprogress++;
+    } else if (status === "completed") {
+      result.complete++;
+    } else if (status === "overdue") {
+      result.overdue++;
+    }
+  });
+
+  return result;
+}, [searchedEvents]);
+
+// Apply status filter separately.
+// Counts will remain unchanged when a status is selected.
+const filteredEvents = useMemo(() => {
+  if (statusFilter === "all") {
+    return searchedEvents;
+  }
+
+  const selectedStatus =
+    statusFilter === "complete"
+      ? "completed"
+      : statusFilter;
+
+  return searchedEvents.filter(
+    (event) =>
+      normalizeStatus(event?.extendedProps?.status) ===
+      selectedStatus
+  );
+}, [searchedEvents, statusFilter]);
 
   const handleEventClick = (info) => {
     setSelectedEvent(info.event);
