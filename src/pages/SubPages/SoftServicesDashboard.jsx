@@ -6,6 +6,7 @@ import {
 } from "../../api";
 import DetailPopup from "../../components/DetailPopup";
 import { getItemInLocalStorage } from "../../utils/localStorage";
+import { useNavigate } from "react-router-dom";
 
 /* ── Stat card config (maps to API JSON keys) ──────────────────────────── */
 const STAT_CONFIG = [
@@ -168,6 +169,18 @@ const SoftServicesDashboard = () => {
   useEffect(() => { toDateRef.current = toDate; }, [toDate]);
 
   const isDateFilterActive = Boolean(fromDate && toDate);
+  const navigate = useNavigate();
+
+  const handleViewTask = (record) => {
+     const softServiceId = record?.soft_service_id || record?.id;
+
+    if (!softServiceId) {
+      toast.error("Task ID not found");
+      return;
+    }
+
+    navigate(`/services/service-details/${softServiceId}`);
+  }
 
   /* ── Stats fetch ──────────────────────────────────────────────────── */
   useEffect(() => {
@@ -375,7 +388,12 @@ const SoftServicesDashboard = () => {
         page={popup.page}
         totalPages={popup.totalPages}
         onPageChange={onPageChange}
+        onView={handleViewTask}
         columns={[
+          {
+            key:"action",
+            label:"Action"
+          },
           {
             key: "service_name",
             label: "Service Name",

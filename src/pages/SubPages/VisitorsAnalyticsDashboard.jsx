@@ -38,6 +38,7 @@ import {
   AiOutlineLineChart,
 } from "react-icons/ai";
 import { PiChartBarHorizontal } from "react-icons/pi";
+import { useNavigate } from "react-router-dom";
 
 const CHART_PALETTE = [
   "#1D4ED8",
@@ -467,6 +468,16 @@ const VisitorsAnalyticsDashboard = () => {
   const [detailPage, setDetailPage] = useState(1);
   const [detailTotalPages, setDetailTotalPages] = useState(1);
   const [detailFilter, setDetailFilter] = useState({ byKey: "", countValue: "", countType: "" });
+  const navigate=useNavigate();
+
+  const handleViewVisitors = (record) => {
+  if (!record?.id) {
+    toast.error("Ticket ID not found");
+    return;
+  }
+
+  navigate(`/admin/passes/visitors/visitor-details/${record.id}`);
+};
 
   const [staffData, setStaffData] = useState({
     total: 0,
@@ -685,6 +696,7 @@ const VisitorsAnalyticsDashboard = () => {
   // ─── Column definitions ───────────────────────────────────────────────────
 
   const visitorColumns = [
+    {key:"action",label:"Action"},
     { key: "name", label: "Name", accessor: (r) => r.name },
     {
       key: "company_name",
@@ -1257,6 +1269,7 @@ const VisitorsAnalyticsDashboard = () => {
         page={detailPage}
         totalPages={detailTotalPages}
         onPageChange={onDetailPageChange}
+        onView={handleViewVisitors}
       />
     </div>
   );

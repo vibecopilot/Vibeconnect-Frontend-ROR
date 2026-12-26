@@ -16,6 +16,7 @@ import {
   AiOutlineLineChart,
 } from "react-icons/ai";
 import { PiChartBarHorizontal } from "react-icons/pi";
+import { useNavigate } from "react-router-dom";
 
 /* ── Palette ────────────────────────────────────────────────────────────── */
 const PALETTE = [
@@ -318,6 +319,7 @@ const buildXYOptions = ({ title, type, points, colorByPoint = false }) => {
 
 /* ── Staff detail columns ───────────────────────────────────────────────── */
 const STAFF_COLUMNS = [
+  {key:"action",label:"Action"},
   { key: "name", label: "Name", accessor: (r) => `${r.firstname ?? ""} ${r.lastname ?? ""}`.trim() || r.name || "—" },
   { key: "mobile_no", label: "Contact", accessor: (r) => r.mobile_no ?? r.contact_number ?? "—" },
   { key: "vendor_name", label: "Vendor", accessor: (r) => r.vendor ?? r.vendor?.name ?? "—" },
@@ -391,6 +393,7 @@ const StaffAnalyticsDashboard = () => {
   const [toDate, setToDate] = useState("");
   const [tempFromDate, setTempFromDate] = useState("");
   const [tempToDate, setTempToDate] = useState("");
+  const navigate=useNavigate();
 
   const [detailPopup, setDetailPopup] = useState({ open: false, title: "", records: [], loading: false });
   const [detailPage, setDetailPage] = useState(1);
@@ -440,6 +443,14 @@ const StaffAnalyticsDashboard = () => {
       setLoading(false);
     }
   };
+
+  const handleViewStaff=(record)=>{
+    if(!record?.id){
+       toast.error("Ticket ID not found");
+          return;
+    }
+    navigate(`/admin/passes/staff-details/${record.id}`)
+  }
 
   /* ── Stat card drill-down ── */
   const handleStatCardClick = async (cfg, page = 1) => {
@@ -791,6 +802,7 @@ const StaffAnalyticsDashboard = () => {
         page={detailPage}
         totalPages={detailTotalPages}
         onPageChange={onDetailPageChange}
+        onView={handleViewStaff}
       />
     </div>
   );

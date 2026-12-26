@@ -20,6 +20,7 @@ import {
 } from "react-icons/ai";
 import { RiPieChartFill } from "react-icons/ri";
 import { PiChartBarHorizontal } from "react-icons/pi";
+import { useNavigate } from "react-router-dom";
 
 /** ✅ Multi-color palette (used across all charts) */
 const CHART_PALETTE = [
@@ -445,6 +446,19 @@ const SoftServiceHighCharts = () => {
   useEffect(() => { fromDateRef.current = fromDate; }, [fromDate]);
   useEffect(() => { toDateRef.current = toDate; }, [toDate]);
   const isDateFilterActive = Boolean(fromDate && toDate);
+  const navigate=useNavigate();
+
+    const handleViewTask = (record) => {
+       const softServiceId = record?.soft_service_id || record?.id;
+  
+      if (!softServiceId) {
+        toast.error("Task ID not found");
+        return;
+      }
+  
+      navigate(`/services/service-details/${softServiceId}`);
+    }
+  
 
   const [detailPopup, setDetailPopup] = useState({
     open: false,
@@ -993,9 +1007,14 @@ const SoftServiceHighCharts = () => {
         page={detailPage}
         totalPages={detailTotalPages}
         onPageChange={handlePageChange}
+        onView={handleViewTask}
         columns={
           ["building", "floor", "assigned_user"].includes(detailFilter.countType)
             ? [
+              {
+                key:"action",
+                label:"Action"
+              },
               {
                 key: "service_name",
                 label: "Service Name",
@@ -1039,6 +1058,10 @@ const SoftServiceHighCharts = () => {
 
             ]
             : [
+              {
+                key: "action",
+                label: "Action"
+              },
               {
                 key: "service_name",
                 label: "Service Name",
