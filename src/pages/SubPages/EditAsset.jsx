@@ -167,34 +167,6 @@ const EditAsset = () => {
           breakdown: details.data.breakdown || false,
         }));
 
-        const handleRemoveExistingAttachment = (fieldName, fileId) => {
-          const deleteFieldMap = {
-            invoice: "purchase_invoices",
-            insurance: "insurances",
-            manuals: "manuals",
-            others: "other_files",
-          };
-
-          const deleteField = deleteFieldMap[fieldName];
-
-          if (!deleteField) return;
-
-          // Remove attachment from the UI
-          setExistingAttachments((prev) => ({
-            ...prev,
-            [fieldName]: prev[fieldName].filter(
-              (file) => file.id !== fileId
-            ),
-          }));
-
-          // Store ID for backend deletion
-          setDeletedAttachments((prev) => ({
-            ...prev,
-            [deleteField]: [...prev[deleteField], fileId],
-          }));
-        };
-
-
         setExistingAboveLogoUrl(details.data.above_logo_url || "");
         // setFormData(details.data);
         setFormData((prevFormData) => ({
@@ -561,6 +533,16 @@ const EditAsset = () => {
         if (f instanceof File) formDataSend.append("other_files[]", f);
       });
 
+      // Send deleted attachment IDs to backend
+      Object.values(deletedAttachments)
+        .flat()
+        .forEach((attachId) => {
+          formDataSend.append(
+            "deleted_attachfile_ids[]",
+            attachId
+          );
+        });
+
       if (qrLogo instanceof File) {
         formDataSend.append("logo", qrLogo);
       } else if (removeLogo) {
@@ -587,6 +569,37 @@ const EditAsset = () => {
       navigate("/assets/all-assets");
     }, 300);
   };
+
+
+  const handleRemoveExistingAttachment = (fieldName, fileId) => {
+    const deleteFieldMap = {
+      invoice: "purchase_invoices",
+      insurance: "insurances",
+      manuals: "manuals",
+      others: "other_files",
+    };
+
+    const deleteField = deleteFieldMap[fieldName];
+
+    if (!deleteField) return;
+
+    // Remove attachment from the UI
+    setExistingAttachments((prev) => ({
+      ...prev,
+      [fieldName]: prev[fieldName].filter(
+        (file) => file.id !== fileId
+      ),
+    }));
+
+    // Store ID for backend deletion (avoid duplicate IDs)
+    setDeletedAttachments((prev) => ({
+      ...prev,
+      [deleteField]: prev[deleteField].includes(fileId)
+        ? prev[deleteField]
+        : [...prev[deleteField], fileId],
+    }));
+  };
+
 
   const [meterCategory, setMeterCategory] = useState("");
 
