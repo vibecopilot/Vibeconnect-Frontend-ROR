@@ -32,6 +32,14 @@ const Broadcast = () => {
     fetchBroadCast();
   }, []);
 
+  const stripHtml = (html) => {
+    if (!html) return "-";
+
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    return doc.body.textContent?.trim() || "-";
+  };
+
   const fetchBroadCast = async () => {
     try {
       setLoading(true);
@@ -136,8 +144,13 @@ const Broadcast = () => {
 
     {
       name: "Notice Description",
-      selector: (row) => row.notice_discription,
+      selector: (row) => stripHtml(row.notice_discription),
       sortable: true,
+      cell: (row) => (
+        <span className="max-w-xs truncate" title={stripHtml(row.notice_discription)}>
+          {stripHtml(row.notice_discription)}
+        </span>
+      ),
     },
 
     {
