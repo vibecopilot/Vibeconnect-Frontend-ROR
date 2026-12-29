@@ -25,12 +25,9 @@ const EditEvent = () => {
     description: "",
     start_date_time: null,
     end_date_time: null,
-    // react-select selected array
     user_ids: [],
     group_ids: "",
-    // new uploads
-    event_image: [],
-    // existing urls/meta (keep separate)
+   attachfiles:[],
     existing_event_image: [],
     important: false,
     sendMail: false,
@@ -52,6 +49,14 @@ const EditEvent = () => {
   const handleChange = (e) => {
     setFormData((p) => ({ ...p, [e.target.name]: e.target.value }));
   };
+  const stripHtmlTags = (html = "") => {
+  const tempElement = document.createElement("div");
+  tempElement.innerHTML = html;
+
+  return (tempElement.textContent || tempElement.innerText || "")
+    .replace(/\s+/g, " ")
+    .trim();
+};
 
   const fetchUsers = async () => {
     try {
@@ -103,7 +108,7 @@ const EditEvent = () => {
       setFormData((prev) => ({
         ...prev,
         event_name: response?.event_name || "",
-        description: response?.discription || response?.description || "",
+        description: stripHtmlTags(response?.discription || response?.description || ""),
         end_date_time: response?.end_date_time ? new Date(response.end_date_time) : null,
         start_date_time: response?.start_date_time ? new Date(response.start_date_time) : null,
         venue: response?.venue || "",
@@ -154,9 +159,9 @@ const EditEvent = () => {
       formDataSend.append("event[start_date_time]", formatDateTime(formData.start_date_time));
       formDataSend.append("event[end_date_time]", formatDateTime(formData.end_date_time));
       formDataSend.append("event[venue]", formData.venue || "");
-      formDataSend.append("event[important]", formData.important ? "1" : "0");
-      formDataSend.append("event[email_enabled]", formData.sendMail ? "1" : "0");
-      formDataSend.append("event[rsvp_enabled]", formData.rsvp_enabled ? "1" : "0");
+      formDataSend.append("event[important]", formData.important ? "true" : "false");
+formDataSend.append("event[email_enabled]", formData.sendMail ? "true" : "false");
+formDataSend.append("event[rsvp_enabled]", formData.rsvp_enabled ? "true" : "false");
 
       // ✅ share + ids (same pattern as Create)
       if (share === "all") {
@@ -177,12 +182,11 @@ const EditEvent = () => {
       }
 
       // ✅ attachments key same as Create
-      const filesArr = Array.isArray(formData.event_image) ? formData.event_image : [];
-      filesArr.forEach((file) => {
-        if (file instanceof File) {
-          formDataSend.append("event[event_images][]", file);
-        }
-      });
+  if (formData.event_image && formData.event_image.length > 0) {
+  formData.event_image.forEach((file) => {
+    formDataSend.append("attachfiles[]", file);
+  });
+}
 
       await editEventDetails(id, formDataSend);
 

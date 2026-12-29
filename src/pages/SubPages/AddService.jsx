@@ -15,7 +15,9 @@ const AddService = () => {
   const userId = getItemInLocalStorage("UserId");
   const [groups, setGroups] = useState([]);
   const [subgroups, setSubGroups] = useState([]);
- 
+  const [qrLogo, setQrLogo] = useState(null);
+  const [aboveQrLogo, setAboveQrLogo] = useState(null);
+  
   const [formData, setFormData] = useState({
     site_id: siteId,
     building_id: "",
@@ -131,13 +133,14 @@ useEffect(() => {
   }
 };
 
-  const handleFileChange = (files, fieldName) => {
-    setFormData((prev) => ({
-      ...prev,
-      [fieldName]: files,
-    }));
-    console.log(fieldName);
-  };
+const handleFileChange = (files, fieldName) => {
+  const actualFiles = files.map((f) => f.file || f);
+  
+  setFormData((prev) => ({
+    ...prev,
+    [fieldName]: actualFiles,
+  }));
+};
 
   const navigate = useNavigate();
   const handleAddService = async () => {
@@ -165,9 +168,18 @@ useEffect(() => {
         dataToSend.append("soft_service[unit_id][]", option.value);
       });
       dataToSend.append("soft_service[user_id]", formData.user_id);
-      (formData.attachments || []).forEach((file, index) => {
-        dataToSend.append(`attachfiles[]`, file);
+      (formData.attachments || []).forEach((fileObj) => {
+        const file = fileObj?.file || fileObj;
+        if (file instanceof File) {
+          dataToSend.append("attachfiles[]", file);
+        }
       });
+      if (qrLogo instanceof File) {
+        dataToSend.append("logo", qrLogo);
+      }
+      if (aboveQrLogo instanceof File) {
+        dataToSend.append("above_logo", aboveQrLogo);
+      }
       const serviceResponse = await postSoftServices(dataToSend);
       console.log(serviceResponse);
       navigate("/services/soft-service");
@@ -328,11 +340,39 @@ useEffect(() => {
           <h2 className="border-b text-center text-xl border-black mb-6 font-bold">
             Attachments
           </h2>
-          <FileInputBox
-            handleChange={(files) => handleFileChange(files, "attachments")}
-            fieldName={"attachments"}
-            isMulti={true}
-          />
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="font-medium border-b mb-2">QR Code Logo (inside QR)</p>
+              <p className="mb-2 text-xs text-gray-500">
+                This logo will be printed in the centre of every QR code for
+                this service.
+              </p>
+              <FileInputBox
+                handleChange={(files) => setQrLogo(files[0] || null)}
+                fieldName="qr-logo"
+                fileType="image/*"
+              />
+            </div>
+            <div>
+              <p className="font-medium border-b mb-2">QR Header Logo (above QR)</p>
+              <p className="mb-2 text-xs text-gray-500">
+                This logo will be printed above every QR code for this service.
+              </p>
+              <FileInputBox
+                handleChange={(files) => setAboveQrLogo(files[0] || null)}
+                fieldName="qr-above-logo"
+                fileType="image/*"
+              />
+            </div>
+            <div>
+              <p className="font-medium border-b mb-2">Other Attachments</p>
+              <FileInputBox
+                handleChange={(files) => handleFileChange(files, "attachments")}
+                fieldName={"attachments"}
+                isMulti={true}
+              />
+            </div>
+          </div>
          <div className="md:flex grid md:grid-cols-2 gap-2 my-5 justify-center">
   <button
     className="bg-black text-white p-2 px-4 rounded-md font-medium"

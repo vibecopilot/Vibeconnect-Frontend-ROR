@@ -12,6 +12,8 @@ import { useSelector } from "react-redux";
 import Table from "../../../components/table/Table";
 import { BiEdit, BiQr } from "react-icons/bi";
 import VisitorQRCode from "../../../containers/modals/VisitorQRCode";
+import DynamicVisitorQRCode from "../../../containers/modals/DynamicVisitorQRCode";
+import { isDynamicQrCompany } from "../../../utils/dynamicQr";
 import {
   FaPersonWalkingArrowLoopLeft,
   FaPersonWalkingArrowRight,
@@ -83,6 +85,10 @@ const EmployeeVisitorDetails = () => {
   ];
 
   const [qrModal, setQrmodal] = useState(false);
+  const [dynamicQrModal, setDynamicQrModal] = useState(false);
+  const dynamicQrEnabled = isDynamicQrCompany(
+    getItemInLocalStorage("COMPANYID")
+  );
 
   const getLocalDateTime = () => {
     const now = new Date();
@@ -225,6 +231,14 @@ const EmployeeVisitorDetails = () => {
           >
             <BiQr /> QR code
           </button>
+          {dynamicQrEnabled && (
+            <button
+              onClick={() => setDynamicQrModal(true)}
+              className="border-2 border-black rounded-full px-2 p-1 flex items-center gap-2"
+            >
+              <BiQr /> Live QR
+            </button>
+          )}
         </div>
         <h2
           style={{
@@ -429,6 +443,17 @@ const EmployeeVisitorDetails = () => {
         <VisitorQRCode
           QR={domainPrefix + details?.qr_code_image_url}
           onClose={() => setQrmodal(false)}
+        />
+      )}
+      {dynamicQrModal && dynamicQrEnabled && (
+        <DynamicVisitorQRCode
+          visitorId={id}
+          onClose={() => setDynamicQrModal(false)}
+          fallbackQrUrl={
+            details?.qr_code_image_url
+              ? domainPrefix + details.qr_code_image_url
+              : undefined
+          }
         />
       )}
     </div>

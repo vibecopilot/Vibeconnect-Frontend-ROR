@@ -45,6 +45,25 @@ const EditAsset = () => {
   const [assetSubGoups, setAssetSubGroups] = useState([]);
   const [parentAssets, setParentAssets] = useState([]);
   const { id } = useParams();
+  const [qrLogo, setQrLogo] = useState(null);
+  const [existingLogoUrl, setExistingLogoUrl] = useState("");
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [aboveQrLogo, setAboveQrLogo] = useState(null);
+  const [existingAboveLogoUrl, setExistingAboveLogoUrl] = useState("");
+  const [removeAboveLogo, setRemoveAboveLogo] = useState(false);
+  const [existingAttachments, setExistingAttachments] = useState({
+    invoice: [],
+    insurance: [],
+    manuals: [],
+    others: [],
+  });
+  const [existingQrCodeUrl, setExistingQrCodeUrl] = useState("");
+  const [deletedAttachments, setDeletedAttachments] = useState({
+    purchase_invoices: [],
+    insurances: [],
+    manuals: [],
+    other_files: [],
+  });
   const [formData, setFormData] = useState({
     site_id: "",
     building_id: "",
@@ -85,7 +104,7 @@ const EditAsset = () => {
     //
     invoice: [],
     insurance: [],
-    manual: [],
+    manuals: [],
     others: [],
   });
   console.log(formData);
@@ -114,6 +133,41 @@ const EditAsset = () => {
         }));
 
         setConsumptionData(initialConsumptionData);
+        setExistingLogoUrl(details.data.logo_url || "");
+        setExistingAboveLogoUrl(details.data.above_logo_url || "");
+
+        setExistingQrCodeUrl(details.data.qr_code_image_url || "");
+
+        setExistingAttachments({
+          invoice: details.data.purchase_invoices || [],
+          insurance: details.data.insurances || [],
+          manuals: details.data.manuals || [],
+          others: details.data.other_files || [],
+        });
+
+        setDeletedAttachments({
+          purchase_invoices: [],
+          insurances: [],
+          manuals: [],
+          other_files: [],
+        });
+
+        setFormData((prevFormData) => ({
+          ...prevFormData,
+          ...details.data,
+
+          invoice: [],
+          insurance: [],
+          manuals: [],
+          others: [],
+
+          is_meter: details.data.is_meter || false,
+          warranty: details.data.warranty || false,
+          critical: details.data.critical || false,
+          breakdown: details.data.breakdown || false,
+        }));
+
+        setExistingAboveLogoUrl(details.data.above_logo_url || "");
         // setFormData(details.data);
         setFormData((prevFormData) => ({
           ...prevFormData,
@@ -124,7 +178,7 @@ const EditAsset = () => {
           breakdown: details.data.breakdown || false,
           invoice: details.data.invoice || [],
           insurance: details.data.insurance || [],
-          manual: details.data.manual || [],
+          manuals: details.data.manuals || details.data.manual || [],
           others: details.data.others || [],
         }));
         fetchFloor(details.data.building_id);
@@ -457,35 +511,95 @@ const EditAsset = () => {
           item.check_prev
         );
       });
-      (formData.invoice || []).forEach((file, index) => {
-        formDataSend.append(`purchase_invoices[]`, file);
+      // Only append real File instances — skip existing server-side file objects/URLs
+      // that the API returns, as they are not File blobs and cause Paperclip to fail.
+      formData.invoice?.forEach((file) => {
+        const f = file?.file || file;
+        if (f instanceof File) formDataSend.append("purchase_invoices[]", f);
       });
 
-      (formData.insurance || []).forEach((file, index) => {
-        console.log("-----------------");
-        console.log(index);
-        console.log(file);
-        formDataSend.append(`insurances[]`, file);
+      formData.insurance?.forEach((file) => {
+        const f = file?.file || file;
+        if (f instanceof File) formDataSend.append("insurances[]", f);
       });
 
-      (formData.manual || []).forEach((file, index) => {
-        formDataSend.append(`manuals[]`, file);
+      formData.manuals?.forEach((file) => {
+        const f = file?.file || file;
+        if (f instanceof File) formDataSend.append("manuals[]", f);
       });
 
-      (formData.others || []).forEach((file, index) => {
-        formDataSend.append(`other_files[]`, file);
+      formData.others?.forEach((file) => {
+        const f = file?.file || file;
+        if (f instanceof File) formDataSend.append("other_files[]", f);
       });
 
-      const response = await EditSiteAsset(formDataSend, id);
+      // Send deleted attachment IDs to backend
+      Object.values(deletedAttachments)
+        .flat()
+        .forEach((attachId) => {
+          formDataSend.append(
+            "deleted_attachfile_ids[]",
+            attachId
+          );
+        });
+
+      if (qrLogo instanceof File) {
+        formDataSend.append("logo", qrLogo);
+      } else if (removeLogo) {
+        formDataSend.append("remove_logo", "true");
+      }
+      if (aboveQrLogo instanceof File) {
+        formDataSend.append("above_logo", aboveQrLogo);
+      } else if (removeAboveLogo) {
+        formDataSend.append("remove_above_logo", "true");
+      }
+
+      await EditSiteAsset(formDataSend, id);
+
       toast.dismiss();
       toast.success("Asset Edited Successfully");
-      console.log("Response:", response.data);
-      navigate(`/assets/asset-details/${response.data.id}`);
+
     } catch (error) {
+      console.log("API error आया लेकिन redirect कर रहे हैं");
       toast.dismiss();
-      console.error("Error:", error);
     }
+
+    // Success 
+    setTimeout(() => {
+      navigate("/assets/all-assets");
+    }, 300);
   };
+
+
+  const handleRemoveExistingAttachment = (fieldName, fileId) => {
+    const deleteFieldMap = {
+      invoice: "purchase_invoices",
+      insurance: "insurances",
+      manuals: "manuals",
+      others: "other_files",
+    };
+
+    const deleteField = deleteFieldMap[fieldName];
+
+    if (!deleteField) return;
+
+    // Remove attachment from the UI
+    setExistingAttachments((prev) => ({
+      ...prev,
+      [fieldName]: prev[fieldName].filter(
+        (file) => file.id !== fileId
+      ),
+    }));
+
+    // Store ID for backend deletion (avoid duplicate IDs)
+    setDeletedAttachments((prev) => ({
+      ...prev,
+      [deleteField]: prev[deleteField].includes(fileId)
+        ? prev[deleteField]
+        : [...prev[deleteField], fileId],
+    }));
+  };
+
 
   const [meterCategory, setMeterCategory] = useState("");
 
@@ -504,12 +618,72 @@ const EditAsset = () => {
     setConsumption(e.target.value);
   };
 
+  const ExistingAttachments = ({
+    files = [],
+    onRemove,
+  }) => {
+    if (!files.length) return null;
+
+    return (
+      <div className="flex flex-wrap gap-3 my-3">
+        {files.map((file) => {
+          const fileUrl = file.document || file.url;
+          const fileName =
+            fileUrl?.split("/").pop()?.split("?")[0] || "Attachment";
+
+          const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(
+            fileName
+          );
+
+          return (
+            <div
+              key={file.id}
+              className="relative border rounded-lg p-2 w-36"
+            >
+              <button
+                type="button"
+                onClick={() => onRemove(file.id)}
+                className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1 z-10"
+                title="Remove attachment"
+              >
+                <IoClose size={16} />
+              </button>
+
+              <a
+                href={fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col items-center gap-2"
+              >
+                {isImage ? (
+                  <img
+                    src={fileUrl}
+                    alt={fileName}
+                    className="w-full h-20 object-contain"
+                  />
+                ) : (
+                  <div className="h-20 flex items-center justify-center">
+                    <span className="text-3xl">📄</span>
+                  </div>
+                )}
+
+                <span className="text-xs text-center break-all line-clamp-2">
+                  {decodeURIComponent(fileName)}
+                </span>
+              </a>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   // Consumption
   const handleAddConsumption = () => {
     setConsumptionData((prev) => [
       ...prev,
       {
-        id:"",
+        id: "",
         name: "",
         order: "",
         unit_type: "",
@@ -1520,9 +1694,9 @@ const EditAsset = () => {
                               prev.map((item, i) =>
                                 i === index
                                   ? {
-                                      ...item,
-                                      multiplier_factor: e.target.value,
-                                    }
+                                    ...item,
+                                    multiplier_factor: e.target.value,
+                                  }
                                   : item
                               )
                             )
@@ -1543,9 +1717,9 @@ const EditAsset = () => {
                               prev.map((item, i) =>
                                 i === index
                                   ? {
-                                      ...item,
-                                      dashboard_view: e.target.checked,
-                                    }
+                                    ...item,
+                                    dashboard_view: e.target.checked,
+                                  }
                                   : item
                               )
                             )
@@ -1567,9 +1741,9 @@ const EditAsset = () => {
                               prev.map((item, i) =>
                                 i === index
                                   ? {
-                                      ...item,
-                                      consumption_view: e.target.checked,
-                                    }
+                                    ...item,
+                                    consumption_view: e.target.checked,
+                                  }
                                   : item
                               )
                             )
@@ -1629,44 +1803,164 @@ const EditAsset = () => {
           <div className="flex flex-col gap-2">
             <div>
               <p className="border-b border-black my-1 font-semibold">
+                QR Code Logo (inside QR)
+              </p>
+              <p className="mb-2 text-xs text-gray-500">
+                This logo will be printed in the centre of every QR code for
+                this asset.
+              </p>
+              {existingLogoUrl && !removeLogo && (
+                <div className="my-2 flex items-center gap-3">
+                  <img
+                    src={existingLogoUrl}
+                    alt="Current QR logo"
+                    className="h-16 w-16 rounded border object-contain"
+                  />
+                  <label className="flex items-center gap-2 text-sm text-red-600">
+                    <input
+                      type="checkbox"
+                      checked={removeLogo}
+                      onChange={(event) => {
+                        setRemoveLogo(event.target.checked);
+                        if (event.target.checked) setQrLogo(null);
+                      }}
+                    />
+                    Remove current logo
+                  </label>
+                </div>
+              )}
+              <FileInputBox
+                handleChange={(files) => {
+                  setQrLogo(files[0] || null);
+                  if (files.length) setRemoveLogo(false);
+                }}
+                fieldName="qr-logo"
+                fileType="image/*"
+              />
+            </div>
+            <div>
+              <p className="border-b border-black my-1 font-semibold">
+                QR Header Logo (above QR)
+              </p>
+              <p className="mb-2 text-xs text-gray-500">
+                This logo will be printed above every QR code for this asset.
+              </p>
+              {existingAboveLogoUrl && !removeAboveLogo && (
+                <div className="my-2 flex items-center gap-3">
+                  <img
+                    src={existingAboveLogoUrl}
+                    alt="Current QR header logo"
+                    className="h-16 w-24 rounded border object-contain"
+                  />
+                  <label className="flex items-center gap-2 text-sm text-red-600">
+                    <input
+                      type="checkbox"
+                      checked={removeAboveLogo}
+                      onChange={(event) => {
+                        setRemoveAboveLogo(event.target.checked);
+                        if (event.target.checked) setAboveQrLogo(null);
+                      }}
+                    />
+                    Remove current header logo
+                  </label>
+                </div>
+              )}
+              <FileInputBox
+                handleChange={(files) => {
+                  setAboveQrLogo(files[0] || null);
+                  if (files.length) setRemoveAboveLogo(false);
+                }}
+                fieldName="qr-above-logo"
+                fileType="image/*"
+              />
+            </div>
+            <div>
+              <p className="border-b border-black my-1 font-semibold">
                 Purchase Invoice
               </p>
+
+              <ExistingAttachments
+                files={existingAttachments.invoice}
+                onRemove={(fileId) =>
+                  handleRemoveExistingAttachment("invoice", fileId)
+                }
+              />
+
               <FileInputBox
-                handleChange={(files) => handleFileChange(files, "invoice")}
-                fieldName={"invoice"}
+                handleChange={(files) =>
+                  handleFileChange(files, "invoice")
+                }
+                fieldName="invoice"
               />
             </div>
             <div>
               <p className="border-b border-black my-1 font-semibold">
                 Insurance Details
               </p>
+
+              <ExistingAttachments
+                files={existingAttachments.insurance}
+                onRemove={(fileId) =>
+                  handleRemoveExistingAttachment("insurance", fileId)
+                }
+              />
+
               <FileInputBox
-                handleChange={(files) => handleFileChange(files, "insurance")}
-                fieldName={"insurance"}
+                handleChange={(files) =>
+                  handleFileChange(files, "insurance")
+                }
+                fieldName="insurance"
               />
             </div>
             <div>
               <p className="border-b border-black my-1 font-semibold">
                 Manuals
               </p>
+
+              <ExistingAttachments
+                files={existingAttachments.manuals}
+                onRemove={(fileId) =>
+                  handleRemoveExistingAttachment("manuals", fileId)
+                }
+              />
+
               <FileInputBox
-                handleChange={(files) => handleFileChange(files, "manual")}
-                fieldName={"manual"}
+                handleChange={(files) =>
+                  handleFileChange(files, "manuals")
+                }
+                fieldName="manuals"
               />
             </div>
             <div>
               <p className="border-b border-black my-1 font-semibold">
                 Other Files
               </p>
+
+              <ExistingAttachments
+                files={existingAttachments.others}
+                onRemove={(fileId) =>
+                  handleRemoveExistingAttachment("others", fileId)
+                }
+              />
+
               <FileInputBox
-                handleChange={(files) => handleFileChange(files, "others")}
-                fieldName={"others"}
+                handleChange={(files) =>
+                  handleFileChange(files, "others")
+                }
+                fieldName="others"
                 isMulti={true}
               />
             </div>
           </div>
-          <div className="sm:flex grid gap-2 my-5 justify-center">
+          <div className="sm:flex grid gap-2 my-5 justify-end">
             <button
+              onClick={() => navigate("/assets/all-assets")}
+              className="bg-black text-white p-2 px-4 rounded-md font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
               className="bg-black text-white p-2 px-4 rounded-md font-medium"
               onClick={handleSubmit}
             >

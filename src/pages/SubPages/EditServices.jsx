@@ -21,6 +21,12 @@ const EditService = () => {
   const themeColor = useSelector((state) => state.theme.color);
   const { id } = useParams();
   const navigate = useNavigate();
+  const [qrLogo, setQrLogo] = useState(null);
+  const [existingLogoUrl, setExistingLogoUrl] = useState("");
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [aboveQrLogo, setAboveQrLogo] = useState(null);
+  const [existingAboveLogoUrl, setExistingAboveLogoUrl] = useState("");
+  const [removeAboveLogo, setRemoveAboveLogo] = useState(false);
   const [formData, setFormData] = useState({
     site_id: "",
     building_id: "",
@@ -39,6 +45,8 @@ const EditService = () => {
     const fetchServiceDetails = async () => {
       const ServiceDetailsResponse = await getSoftServicesDetails(id);
       setFormData(ServiceDetailsResponse.data);
+      setExistingLogoUrl(ServiceDetailsResponse.data.logo_url || "");
+      setExistingAboveLogoUrl(ServiceDetailsResponse.data.above_logo_url || "");
       fetchFloor(ServiceDetailsResponse.data.building_id);
       getUnit(ServiceDetailsResponse.data.floor_id);
       console.log(ServiceDetailsResponse);
@@ -48,7 +56,7 @@ const EditService = () => {
       }));
       setSelectedOption(selectedUnits);
     };
-  
+
     const fetchFloor = async (floorID) => {
       try {
         const build = await getFloors(floorID);
@@ -125,20 +133,20 @@ const EditService = () => {
     }
   };
   const handleFileChange = (files, fieldName) => {
+    const actualFiles = files.map((f) => f.file || f);
 
-    setFormData({
-      ...formData,
-      [fieldName]: files,
-    });
-    console.log(fieldName);
+    setFormData((prev) => ({
+      ...prev,
+      [fieldName]: actualFiles,
+    }));
   };
 
   const handleEditService = async () => {
     if (
       !formData.name ||
       !formData.building_id ||
-      !formData.floor_id 
-      
+      !formData.floor_id
+
     ) {
       return toast.error("All fields are required.");
     }
@@ -154,9 +162,23 @@ const EditService = () => {
         dataToSend.append("soft_service[unit_id][]", option.value);
       });
       dataToSend.append("soft_service[user_id]", formData.user_id);
-      (formData.attachments || []).forEach((file, index) => {
-        dataToSend.append(`attachments[]`, file);
+      (formData.attachments || []).forEach((fileObj) => {
+        const file = fileObj?.file || fileObj; // handle both cases
+
+        if (file instanceof File) {
+          dataToSend.append("attachfiles[]", file);
+        }
       });
+      if (qrLogo instanceof File) {
+        dataToSend.append("logo", qrLogo);
+      } else if (removeLogo) {
+        dataToSend.append("remove_logo", "true");
+      }
+      if (aboveQrLogo instanceof File) {
+        dataToSend.append("above_logo", aboveQrLogo);
+      } else if (removeAboveLogo) {
+        dataToSend.append("remove_above_logo", "true");
+      }
       const serviceResponse = await EditSoftServices(dataToSend, id);
       console.log(serviceResponse);
       toast.dismiss();
@@ -176,32 +198,32 @@ const EditService = () => {
   };
 
   return (
-    <section className="flex "> 
-    <Navbar /> 
-   <div className="p-4 overflow-hidden w-full  flex  flex-col">
-      <div className="">
-        <div className="md:mx-20 my-5 md:mb-10 sm:border border-gray-400 p-5  rounded-lg ">
-        <h2
-          style={{ background: themeColor }}
-          className="text-center text-xl font-bold p-2 bg-black rounded-md text-white"
-        >
-          Edit Service
-        </h2>
-          <div className="grid md:grid-cols-3 gap-4 my-5">
-            <div className="flex flex-col ">
-              <label htmlFor="" className="font-semibold">
-                Service Name:
-              </label>
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="Enter Service Name"
-                className="border p-1 px-4 border-gray-500 rounded-md placeholder:text-sm"
-              />
-            </div>
-            {/* <div className="flex flex-col">
+    <section className="flex ">
+      <Navbar />
+      <div className="p-4 overflow-hidden w-full  flex  flex-col">
+        <div className="">
+          <div className="md:mx-20 my-5 md:mb-10 sm:border border-gray-400 p-5  rounded-lg ">
+            <h2
+              style={{ background: themeColor }}
+              className="text-center text-xl font-bold p-2 bg-black rounded-md text-white"
+            >
+              Edit Service
+            </h2>
+            <div className="grid md:grid-cols-3 gap-4 my-5">
+              <div className="flex flex-col ">
+                <label htmlFor="" className="font-semibold">
+                  Service Name:
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Enter Service Name"
+                  className="border p-1 px-4 border-gray-500 rounded-md placeholder:text-sm"
+                />
+              </div>
+              {/* <div className="flex flex-col">
               <label htmlFor="" className="font-semibold">
                 Select Site:
               </label>
@@ -217,82 +239,163 @@ const EditService = () => {
                 <option value="unit2">Site 3</option>
               </select>
             </div> */}
-            <div className="flex flex-col ">
-              <label htmlFor="" className="font-semibold">
-                Select Building:
-              </label>
-              <select
-                className="border p-1 px-4 border-gray-500 rounded-md"
-                value={formData.building_id}
-                onChange={handleChange}
-                name="building_id"
-              >
-                <option value="">Select Building</option>
-                {buildings?.map((building) => (
-                  <option value={building.id} key={building.id}>
-                    {building.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-           
-            <div className="flex flex-col">
-              <label htmlFor="" className="font-semibold">
-                Select Floor:
-              </label>
-              <select
-                className="border p-1 px-4 border-gray-500 rounded-md"
-                value={formData.floor_id}
-                onChange={handleChange}
-                name="floor_name"
-              >
-                <option value="">Select Floor</option>
-                {floors?.map((floor) => (
-                  <option value={floor.id} key={floor.id}>
-                    {floor.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col">
-              <label htmlFor="" className="font-semibold">
-                Select Units:
-              </label>
-            
-              <Select
-              value={selectedOption}
-               closeMenuOnSelect={false}
-              isMulti
-              onChange={handleChangeSelect}
-              options={units}
-              noOptionsMessage={() => "No Units Available"}
-              //   maxMenuHeight={90}
-              placeholder="Select Units"
-            />
-            </div>
+              <div className="flex flex-col ">
+                <label htmlFor="" className="font-semibold">
+                  Select Building:
+                </label>
+                <select
+                  className="border p-1 px-4 border-gray-500 rounded-md"
+                  value={formData.building_id}
+                  onChange={handleChange}
+                  name="building_id"
+                >
+                  <option value="">Select Building</option>
+                  {buildings?.map((building) => (
+                    <option value={building.id} key={building.id}>
+                      {building.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-           
-          </div>
-          <h2 className="border-b text-center text-xl border-black mb-6 font-bold">
-            Attachments
-          </h2>
-          <FileInputBox
-            handleChange={(files) => handleFileChange(files, "attachments")}
-            fieldName={"attachments"}
-            isMulti={true}
-          />
-          <div className="flex my-5 justify-center">
-            <button
-              style={{ background: themeColor }}
-              className="bg-black text-white p-1 px-4 rounded-md font-medium"
-              onClick={handleEditService}
-            >
-              Save & Show Details
-            </button>
-            
+              <div className="flex flex-col">
+                <label htmlFor="" className="font-semibold">
+                  Select Floor:
+                </label>
+                <select
+                  className="border p-1 px-4 border-gray-500 rounded-md"
+                  value={formData.floor_id}
+                  onChange={handleChange}
+                  name="floor_name"
+                >
+                  <option value="">Select Floor</option>
+                  {floors?.map((floor) => (
+                    <option value={floor.id} key={floor.id}>
+                      {floor.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col">
+                <label htmlFor="" className="font-semibold">
+                  Select Units:
+                </label>
+
+                <Select
+                  value={selectedOption}
+                  closeMenuOnSelect={false}
+                  isMulti
+                  onChange={handleChangeSelect}
+                  options={units}
+                  noOptionsMessage={() => "No Units Available"}
+                  //   maxMenuHeight={90}
+                  placeholder="Select Units"
+                />
+              </div>
+
+
+            </div>
+            <h2 className="border-b text-center text-xl border-black mb-6 font-bold">
+              Attachments
+            </h2>
+            <div className="flex flex-col gap-4">
+              <div>
+                <p className="font-medium border-b mb-2">QR Code Logo (inside QR)</p>
+                <p className="mb-2 text-xs text-gray-500">
+                  This logo will be printed in the centre of every QR code for
+                  this service.
+                </p>
+                {existingLogoUrl && !removeLogo && (
+                  <div className="my-2 flex items-center gap-3">
+                    <img
+                      src={existingLogoUrl}
+                      alt="Current QR logo"
+                      className="h-16 w-16 rounded border object-contain"
+                    />
+                    <label className="flex items-center gap-2 text-sm text-red-600">
+                      <input
+                        type="checkbox"
+                        checked={removeLogo}
+                        onChange={(event) => {
+                          setRemoveLogo(event.target.checked);
+                          if (event.target.checked) setQrLogo(null);
+                        }}
+                      />
+                      Remove current logo
+                    </label>
+                  </div>
+                )}
+                <FileInputBox
+                  handleChange={(files) => {
+                    setQrLogo(files[0] || null);
+                    if (files.length) setRemoveLogo(false);
+                  }}
+                  fieldName="qr-logo"
+                  fileType="image/*"
+                />
+              </div>
+              <div>
+                <p className="font-medium border-b mb-2">QR Header Logo (above QR)</p>
+                <p className="mb-2 text-xs text-gray-500">
+                  This logo will be printed above every QR code for this
+                  service.
+                </p>
+                {existingAboveLogoUrl && !removeAboveLogo && (
+                  <div className="my-2 flex items-center gap-3">
+                    <img
+                      src={existingAboveLogoUrl}
+                      alt="Current QR header logo"
+                      className="h-16 w-24 rounded border object-contain"
+                    />
+                    <label className="flex items-center gap-2 text-sm text-red-600">
+                      <input
+                        type="checkbox"
+                        checked={removeAboveLogo}
+                        onChange={(event) => {
+                          setRemoveAboveLogo(event.target.checked);
+                          if (event.target.checked) setAboveQrLogo(null);
+                        }}
+                      />
+                      Remove current header logo
+                    </label>
+                  </div>
+                )}
+                <FileInputBox
+                  handleChange={(files) => {
+                    setAboveQrLogo(files[0] || null);
+                    if (files.length) setRemoveAboveLogo(false);
+                  }}
+                  fieldName="qr-above-logo"
+                  fileType="image/*"
+                />
+              </div>
+              <div>
+                <p className="font-medium border-b mb-2">Other Attachments</p>
+                <FileInputBox
+                  handleChange={(files) => handleFileChange(files, "attachments")}
+                  fieldName={"attachments"}
+                  isMulti={true}
+                />
+              </div>
+            </div>
+            <div className="flex my-5 justify-end gap-3">
+              <button
+                className="bg-black text-white p-1 px-4 rounded-md font-medium"
+                onClick={() => navigate("/services/soft-service")}
+              >
+                Cancel
+              </button>
+              <button
+                style={{ background: themeColor }}
+                className="bg-black text-white p-1 px-4 rounded-md font-medium"
+                onClick={handleEditService}
+              >
+                Save & Show Details
+              </button>
+
+            </div>
           </div>
         </div>
-      </div>
       </div>
     </section>
   );
