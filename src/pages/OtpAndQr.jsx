@@ -571,6 +571,27 @@ if (isCompany56) {
                 >
                   {userData?.site_name || "-"}
                 </p>
+                {userData?.hosts?.[0]?.unit_name && (
+                  <p
+                    className="text-base uppercase mt-1"
+                    style={{ color: gold, letterSpacing: "0.1em", fontFamily: "Century Gothic" }}
+                  >
+                    {`Unit ${userData.hosts[0].unit_name}`}
+                    {userData?.hosts?.[0]?.building_name
+                      ? `, ${Array.isArray(userData.hosts[0].building_name)
+                          ? userData.hosts[0].building_name.join(" ")
+                          : userData.hosts[0].building_name}`
+                      : ""}
+                  </p>
+                )}
+                {userData?.hosts?.[0]?.full_name && (
+                  <p
+                    className="text-sm mt-1"
+                    style={{ color: white, opacity: 0.85, letterSpacing: "0.06em" }}
+                  >
+                    {`Invited by ${userData.hosts[0].full_name}`}
+                  </p>
+                )}
               </div>
             </div>
           )}
