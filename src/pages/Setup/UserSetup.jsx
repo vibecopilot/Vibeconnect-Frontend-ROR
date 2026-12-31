@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PiPlusCircle } from "react-icons/pi";
 import Navbar from "../../components/Navbar";
 import Table from "../../components/table/Table";
@@ -77,14 +77,29 @@ const UserSetup = () => {
   const [importFile, setImportFile] = useState(null);
   const [importingUsers, setImportingUsers] = useState(false);
 
-
+  const [totalRows, setTotalRows] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
+  const [appliedFilters, setAppliedFilters] = useState({});
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
   // ✅ BULK EMAIL SELECTION STATE
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [sendingBulkEmail, setSendingBulkEmail] = useState(false);
   const [emailModalOpen, setEmailModalOpen] = useState(false);
+
+  const [apiCounts, setApiCounts] = useState({
+    total: 0,
+    approved: 0,
+    pending: 0,
+    rejected: 0,
+    downloaded: 0,
+    tenant: 0,
+    tenant_downloaded: 0,
+    owner: 0,
+    owner_downloaded: 0,
+    employee: 0,
+    employee_downloaded: 0,
+  });
 
   const buildUserFilterParams = () => {
     const params = {};
@@ -118,41 +133,63 @@ const UserSetup = () => {
     return params;
   };
 
-  const fetchUsers = async (params = {}) => {
-    try {
-      setLoading(true);
+  const latestRequest = useRef(0);
 
-      const setupUsers = await getSetupUsers(params);
-      const userCount = await getUserCount();
+const fetchUsers = async (
+  params = appliedFilters,
+  page = currentPage,
+  perPage = rowsPerPage
+) => {
+  const requestId = ++latestRequest.current;
 
-      setCount(userCount.data);
+  try {
+    setLoading(true);
 
-      const data = setupUsers.data || [];
-      const filteredSiteUsers = data.filter((user) => {
-        if (!activeSiteId) return true;
+    const response = await getSetupUsers({
+      ...params,
+      site_id: activeSiteId,
+      page,
+      per_page: perPage,
+      tab: activeTab, // approved | pending | rejected
+    });
 
-        if (String(user.site_id) === String(activeSiteId)) return true;
+    // Ignore a slow response from a previously selected tab
+    if (requestId !== latestRequest.current) return;
 
-        return Array.isArray(user.user_sites) &&
-          user.user_sites.some(
-            (site) => String(site.site_id) === String(activeSiteId)
-          );
-      });
+    const responseData = response?.data || {};
 
-      setUsers(filteredSiteUsers);
-      setFilteredData(filteredSiteUsers);
-    } catch (error) {
-      console.error("Fetch users error:", error);
-      toast.error("Failed to load users");
-    } finally {
-      setLoading(false);
-    }
-  };
+    setUsers(responseData.users || []);
+    setFilteredData(responseData.users || []);
+    setTotalRows(Number(responseData.total_count) || 0);
+    setApiCounts(responseData.counts || {});
+    setCurrentPage(Number(responseData.current_page) || page);
+    setRowsPerPage(Number(responseData.per_page) || perPage);
 
+    const userCount = await getUserCount();
+    setCount(userCount.data);
+  } catch (error) {
+    if (requestId !== latestRequest.current) return;
+    console.error("Fetch users error:", error);
+    toast.error("Failed to load users");
+  } finally {
+    if (requestId === latestRequest.current) setLoading(false);
+  }
+};
+
+const handleTabChange = (tab) => {
+  if (tab === activeTab) return;
+  setActiveTab(tab);
+  setCurrentPage(1);
+  setSearchText("");
+};
+
+useEffect(() => {
+  fetchUsers(appliedFilters, currentPage, rowsPerPage);
+}, [activeSiteId, currentPage, rowsPerPage, appliedFilters, activeTab]);
   /* ---------------- USE EFFECT ---------------- */
   useEffect(() => {
-    fetchUsers();
-  }, [activeSiteId]);
+    fetchUsers(appliedFilters, currentPage, rowsPerPage);
+  }, [activeSiteId, currentPage, rowsPerPage, appliedFilters]);
 
   // ✅ CLEAR SELECTION WHEN SWITCHING TABS
   useEffect(() => {
@@ -614,18 +651,6 @@ const UserSetup = () => {
     filterOwnership,
   ]);
 
-  // ✅ Reset to page 1 whenever the filtered list itself changes (tab,
-  // search, date filter) so we never show a stale page past the end.
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [dateFilteredUsers]);
-
-  const pagedUsers = useMemo(() => {
-    const start = (currentPage - 1) * rowsPerPage;
-
-    return dateFilteredUsers.slice(start, start + rowsPerPage);
-  }, [dateFilteredUsers, currentPage, rowsPerPage]);
-
   /* ---------------- CLEAR ALL FILTERS ---------------- */
   const clearDateFilters = () => {
     setFromDate("");
@@ -646,6 +671,8 @@ const UserSetup = () => {
     setFilterBuilding("");
     setFilterFloor("");
     setFilterUnit("");
+    setAppliedFilters({});
+    setCurrentPage(1);
   };
 
 
@@ -835,100 +862,22 @@ const UserSetup = () => {
   };
 
   /* ---------------- COUNTS ---------------- */
-  const approvedCount = users.filter(
-    (u) =>
-      u.is_admin_approved === true ||
-      u.user_type === "pms_admin"
-  ).length;
+  const approvedCount = Number(apiCounts.approved) || 0;
+  const pendingCount = Number(apiCounts.pending) || 0;
+  const rejectedCount = Number(apiCounts.rejected) || 0;
 
-  const pendingCount = users.filter(
-    (u) =>
-      u.is_admin_approved === null &&
-      u.user_type !== "pms_admin"
-  ).length;
+  const totalUsersCount = Number(apiCounts.total) || 0;
 
-  const rejectedCount = users.filter(
-    (u) =>
-      u.is_admin_approved === false &&
-      u.user_type !== "pms_admin"
-  ).length;
+  const totalDownloads = Number(apiCounts.downloaded) || 0;
 
-  const isUserDownloaded = (user) => {
-    return (
-      user.is_downloaded === true ||
-      String(user.is_downloaded).toLowerCase() === "true" ||
-      String(user.is_downloaded) === "1"
-    );
-  };
+  const tenantCount = Number(apiCounts.tenant) || 0;
+  const tenantDownloadCount = Number(apiCounts.tenant_downloaded) || 0;
 
-  // Tenant registered count
-  const tenantCount = users.filter((user) =>
-    Array.isArray(user.user_sites) &&
-    user.user_sites.some(
-      (site) =>
-        String(site.site_id) === String(activeSiteId) &&
-        String(site.ownership || "").toLowerCase() === "tenant"
-    )
-  ).length;
+  const ownerCount = Number(apiCounts.owner) || 0;
+  const ownerDownloadCount = Number(apiCounts.owner_downloaded) || 0;
 
-  // Owner registered count
-  const ownerCount = users.filter((user) =>
-    Array.isArray(user.user_sites) &&
-    user.user_sites.some(
-      (site) =>
-        String(site.site_id) === String(activeSiteId) &&
-        String(site.ownership || "").toLowerCase() === "owner"
-    )
-  ).length;
-
-  // Employee registered count
-  const employeeCount = users.filter((user) =>
-    Array.isArray(user.user_sites) &&
-    user.user_sites.some(
-      (site) =>
-        String(site.site_id) === String(activeSiteId) &&
-        String(site.ownership || "").toLowerCase() === "employee"
-    )
-  ).length;
-
-
-  // Tenant app downloaded count
-  const tenantDownloadCount = users.filter((user) =>
-    isUserDownloaded(user) &&
-    Array.isArray(user.user_sites) &&
-    user.user_sites.some(
-      (site) =>
-        String(site.site_id) === String(activeSiteId) &&
-        String(site.ownership || "").toLowerCase() === "tenant"
-    )
-  ).length;
-
-
-  // Owner app downloaded count
-  const ownerDownloadCount = users.filter((user) =>
-    isUserDownloaded(user) &&
-    Array.isArray(user.user_sites) &&
-    user.user_sites.some(
-      (site) =>
-        String(site.site_id) === String(activeSiteId) &&
-        String(site.ownership || "").toLowerCase() === "owner"
-    )
-  ).length;
-
-
-  // Employee app downloaded count
-  const employeeDownloadCount = users.filter((user) =>
-    isUserDownloaded(user) &&
-    Array.isArray(user.user_sites) &&
-    user.user_sites.some(
-      (site) =>
-        String(site.site_id) === String(activeSiteId) &&
-        String(site.ownership || "").toLowerCase() === "employee"
-    )
-  ).length;
-
-  const totalUsersCount =
-    approvedCount + pendingCount + rejectedCount;
+  const employeeCount = Number(apiCounts.employee) || 0;
+  const employeeDownloadCount = Number(apiCounts.employee_downloaded) || 0;
 
   /* ---------------- TABLE COLUMNS ---------------- */
   const userColumn = [
@@ -1237,10 +1186,6 @@ const UserSetup = () => {
   ];
 
   /* ---------------- DASHBOARD CARDS ---------------- */
-  const totalDownloads =
-    users?.filter((user) => user.is_downloaded)
-      .length || 0;
-
   const dashboardCards = [
     {
       title: "Total Users",
@@ -1327,7 +1272,7 @@ const UserSetup = () => {
         {/* ---------- TABS ---------- */}
         <div className="flex bg-gray-100 py-2 rounded-full shadow-inner justify-center ">
           <button
-            onClick={() => setActiveTab("approved")}
+            onClick={() => handleTabChange("approved")}
             className={`px-6 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${activeTab === "approved"
               ? "bg-green-300 text-black shadow-md scale-105"
               : "text-gray-600 hover:text-green-600"
@@ -1337,7 +1282,7 @@ const UserSetup = () => {
           </button>
 
           <button
-            onClick={() => setActiveTab("pending")}
+            onClick={() => handleTabChange("pending")}
             className={`px-8 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${activeTab === "pending"
               ? "bg-yellow-500 text-black shadow-md scale-105"
               : "text-gray-600 hover:text-yellow-600"
@@ -1347,7 +1292,7 @@ const UserSetup = () => {
           </button>
 
           <button
-            onClick={() => setActiveTab("rejected")}
+            onClick={() => handleTabChange("rejected")}
             className={`px-8 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${activeTab === "rejected"
               ? "bg-red-400 text-black shadow-md scale-105"
               : "text-gray-600 hover:text-red-600"
@@ -1491,14 +1436,16 @@ const UserSetup = () => {
             <div className="bg-white rounded-xl shadow-md p-3">
               <Table
                 columns={userColumn}
-                data={pagedUsers}
+                data={dateFilteredUsers}
                 selectableRow
                 onSelectedRows={setSelectedUsers}
                 paginationServer
-                paginationTotalRows={dateFilteredUsers.length}
+                paginationTotalRows={totalRows}
                 currentPage={currentPage}
-                rowsPerPage={rowsPerPage}
-                onChangePage={setCurrentPage}
+                rowsPerPage={10}
+                onChangePage={(page) => {
+                  setCurrentPage(page);
+                }}
                 onChangeRowsPerPage={(newPerPage, page) => {
                   setRowsPerPage(newPerPage);
                   setCurrentPage(page);
@@ -1766,8 +1713,8 @@ const UserSetup = () => {
                   <button
                     onClick={() => {
                       setCurrentPage(1);
+                      setAppliedFilters(buildUserFilterParams());
                       setFilterOpen(false);
-                      fetchUsers(buildUserFilterParams());
                     }}
                     style={{ background: themeColor }}
                     className="px-5 py-2 text-white rounded-lg"
