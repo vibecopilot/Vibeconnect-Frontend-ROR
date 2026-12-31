@@ -16,6 +16,9 @@ import {
   visitorApproval,
   getSiteData,
   siteChange,
+  getBuildingsList,
+  getAllFloors,
+  getAllUnits,
 } from "../../api";
 import { BsEye } from "react-icons/bs";
 import { BiEdit, BiFilterAlt } from "react-icons/bi";
@@ -29,6 +32,7 @@ import image from "/profile.png";
 import SelfRegistration from "./SelfRegistration";
 import { getBuildings } from "../../api";
 import { MAX_PER_PAGE } from "../../api/pagination";
+import { createPortal } from "react-dom";
 
 const VisitorPage = () => {
   const [page, setPage] = useState("all");
@@ -92,6 +96,11 @@ const VisitorPage = () => {
   const [siteData, setSiteData] = useState([]);
   const [siteOpen, setSiteOpen] = useState(false);
   const siteDropdownRef = useRef(null);
+
+  const [selectedHosts, setSelectedHosts] = useState([]);
+  const [showHostsModal, setShowHostsModal] = useState(false);
+  const [floors, setFloors] = useState([]);
+  const [units, setUnits] = useState([]);
 
   // Initialise site name from localStorage
   useEffect(() => {
@@ -490,6 +499,8 @@ const VisitorPage = () => {
     setFilterMobile("");
     setFilterHost("");
     setFilterBuilding("");
+    setFilterFloor("");
+    setFilterUnit("");
     setFilterApproval("");
 
     setHistoryDateFrom("");
@@ -507,33 +518,54 @@ const VisitorPage = () => {
 
 
   useEffect(() => {
-    const fetchBuildings = async () => {
+    const fetchLocationData = async () => {
       try {
-        const res = await getBuildings(1, 10);
+        const [buildingRes, floorRes, unitRes] = await Promise.all([
+          getBuildingsList(1, 100),
+          getAllFloors(),
+          getAllUnits(),
+        ]);
 
-        console.log("Buildings API response:", res.data);
+        const buildingData = Array.isArray(buildingRes?.data)
+          ? buildingRes.data
+          : buildingRes?.data?.buildings || buildingRes?.data?.data || [];
 
-        let buildingData = [];
+        const floorData = Array.isArray(floorRes?.data)
+          ? floorRes.data
+          : floorRes?.data?.floors || floorRes?.data?.data || [];
 
-        if (Array.isArray(res.data)) {
-          buildingData = res.data;
-        }
-        else if (res.data.buildings) {
-          buildingData = res.data.buildings;
-        }
-        else if (res.data.data) {
-          buildingData = res.data.data;
-        }
+        const unitData = Array.isArray(unitRes?.data)
+          ? unitRes.data
+          : unitRes?.data?.units || unitRes?.data?.data || [];
 
         setBuildings(buildingData);
-
+        setFloors(floorData);
+        setUnits(unitData);
       } catch (error) {
-        console.log("Building fetch error:", error);
+        console.error("Location dropdown data fetch error:", error);
       }
     };
 
-    fetchBuildings();
+    fetchLocationData();
   }, []);
+
+  const filteredFloors = useMemo(() => {
+    if (!filterBuilding) return [];
+
+    return floors.filter(
+      (floor) =>
+        String(floor.building_id) === String(filterBuilding)
+    );
+  }, [floors, filterBuilding]);
+
+  const filteredUnits = useMemo(() => {
+    if (!filterFloor) return [];
+
+    return units.filter(
+      (unit) =>
+        String(unit.floor_id) === String(filterFloor)
+    );
+  }, [units, filterFloor]);
 
   useEffect(() => {
     const fetchExpectedVisitor = async () => {
@@ -566,7 +598,17 @@ const VisitorPage = () => {
         if (filterDateTo) filters.dateTo = filterDateTo;
         if (filterMobile) filters.mobile = filterMobile;
         if (filterHost) filters.host = filterHost;
-        if (filterBuilding) filters.building_id = filterBuilding;
+if (filterBuilding) {
+  filters["q[building_id_eq]"] = filterBuilding;
+}
+
+if (filterFloor) {
+  filters["q[floor_id_eq]"] = filterFloor;
+}
+
+if (filterUnit) {
+  filters["q[unit_id_eq]"] = filterUnit;
+}
         if (filterApproval === "approved") {
           filters.skip_host_approval = true;
         } else if (filterApproval === "rejected") {
@@ -857,6 +899,8 @@ const VisitorPage = () => {
     filterMobile,
     filterHost,
     filterBuilding,
+    filterFloor,
+    filterUnit,
     filterApproval,
     historyDateFrom,
     historyDateTo,
@@ -923,7 +967,33 @@ const VisitorPage = () => {
     { name: "Name", selector: (row) => row.name, sortable: true },
     { name: "Contact No.", selector: (row) => row.contact_no, sortable: true, width: "150px" },
     { name: "Purpose", selector: (row) => row.purpose, sortable: true, width: "150px" },
-    { name: "Coming from", selector: (row) => row.coming_from, sortable: true, width: "150px" },
+    { name: "Coming from", selector: (row) => row.coming_from || '-', sortable: true, width: "150px" },
+    {
+      name: "Building-Floor-Unit",
+      cell: (row) => (
+        <div className="flex items-center gap-2">
+          <span>{row.hosts?.[0]?.unit_name || "-"}</span>
+
+          {Array.isArray(row.hosts) && row.hosts.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                setSelectedHosts(row.hosts);
+                setShowHostsModal(true);
+              }}
+              className="relative z-10 cursor-pointer pointer-events-auto text-blue-600 hover:text-blue-800 font-semibold text-sm underline"
+            >
+              View
+            </button>
+          )}
+        </div>
+      ),
+      sortable: true,
+      width: "250px",
+    },
     { name: "Note", selector: (row) => row.note || "-", sortable: true, width: "150px" },
     { name: expectedDateLabel, selector: (row) => row.expected_date ? formatDateUS(row.expected_date) : "-", sortable: true },
     { name: expectedTimeLabel, selector: (row) => row.expected_time ? actualTimeZ(row.expected_time) : "-", sortable: true },
@@ -1836,6 +1906,78 @@ const VisitorPage = () => {
                 />
               </div>
 
+              {/* Building Filter */}
+              <div className="mb-5">
+                <label className="text-sm font-medium block mb-2">
+                  Building
+                </label>
+
+                <select
+                  value={filterBuilding}
+                  onChange={(e) => {
+                    setFilterBuilding(e.target.value);
+                    setFilterFloor("");
+                    setFilterUnit("");
+                  }}
+                  className="border p-2 rounded-md w-full"
+                >
+                  <option value="">All Buildings</option>
+
+                  {buildings.map((building) => (
+                    <option key={building.id} value={building.id}>
+                      {building.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Floor Filter */}
+              <div className="mb-5">
+                <label className="text-sm font-medium block mb-2">
+                  Floor
+                </label>
+
+                <select
+                  value={filterFloor}
+                  onChange={(e) => {
+                    setFilterFloor(e.target.value);
+                    setFilterUnit("");
+                  }}
+                  disabled={!filterBuilding}
+                  className="border p-2 rounded-md w-full disabled:bg-gray-100"
+                >
+                  <option value="">All Floors</option>
+
+                  {filteredFloors.map((floor) => (
+                    <option key={floor.id} value={floor.id}>
+                      {floor.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Unit Filter */}
+              <div className="mb-5">
+                <label className="text-sm font-medium block mb-2">
+                  Unit
+                </label>
+
+                <select
+                  value={filterUnit}
+                  onChange={(e) => setFilterUnit(e.target.value)}
+                  disabled={!filterFloor}
+                  className="border p-2 rounded-md w-full disabled:bg-gray-100"
+                >
+                  <option value="">All Units</option>
+
+                  {filteredUnits.map((unit) => (
+                    <option key={unit.id} value={unit.id}>
+                      {unit.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               {/* Host / Approval Status */}
               {page !== "History" && (
                 <div className="mb-5">
@@ -1884,6 +2026,80 @@ const VisitorPage = () => {
             </div>
           </>
         )}
+        {/* MULTIPLE HOSTS MODAL */}
+        {showHostsModal &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 p-4"
+              onClick={() => {
+                setShowHostsModal(false);
+                setSelectedHosts([]);
+              }}
+            >
+              <div
+                className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between p-4 border-b">
+                  <h2 className="text-lg font-semibold">Host Details</h2>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowHostsModal(false);
+                      setSelectedHosts([]);
+                    }}
+                    className="text-gray-500 hover:text-red-500"
+                  >
+                    <IoClose size={24} />
+                  </button>
+                </div>
+
+                <div className="p-4 overflow-y-auto max-h-[60vh]">
+                  <table className="w-full border-collapse border border-gray-200">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="border p-3 text-left">Sr. No.</th>
+                        <th className="border p-3 text-left">Host Name</th>
+                        <th className="border p-3 text-left">
+                          Building-Floor-Unit
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {selectedHosts.map((host, index) => (
+                        <tr key={host.id || index}>
+                          <td className="border p-3">{index + 1}</td>
+                          <td className="border p-3">
+                            {host.full_name || "-"}
+                          </td>
+                          <td className="border p-3">
+                            {host.unit_name || "-"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="flex justify-end p-4 border-t">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowHostsModal(false);
+                      setSelectedHosts([]);
+                    }}
+                    style={{ background: themeColor }}
+                    className="px-5 py-2 rounded-md  text-white"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
       </section>
     </div>
   );

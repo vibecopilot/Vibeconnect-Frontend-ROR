@@ -2300,12 +2300,14 @@ export const getTransportation = async (transportationType) =>
       },
     },
   );
-export const getSetupUsers = async () =>
+export const getSetupUsers = async (params = {}) =>
   axiosInstance.get("/users.json", {
     params: {
-      token:token,
-      // user_status: true,
-      // ...params,
+      token: token,
+      site_id: getItemInLocalStorage("SITEID"),
+      page: params.page || 1,
+      per_page: params.per_page || 10,
+      ...params,
     },
   });
 
@@ -3644,6 +3646,7 @@ export const getExpectedVisitor = async (
     token: token,
     page: page,
     per_page: clampPerPage(perPage),
+    ...filters
   };
 
   // Add dynamic filters
